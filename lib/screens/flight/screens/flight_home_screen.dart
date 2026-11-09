@@ -6,7 +6,7 @@ import '../../../main.dart';
 import '../../../presentation/resourses/theme_colors.dart';
 import '../../home/tabs/home_tab/widget/auth_modal_utils.dart';
 import '../data/flight_error.dart';
-import '../data/flight_notifications.dart';
+import '../data/flight_link_store.dart';
 import '../data/flight_repository.dart';
 import '../data/models/flight.dart';
 import '../data/models/flight_enums.dart';
@@ -71,7 +71,7 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
     if (!mounted) return;
     setState(() {
       _signedIn = signedIn;
-      _loading = true;
+      _loading = !FlightRepository.isPullRefresh;
       _watchError = null;
     });
 
@@ -88,8 +88,10 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
         : Future<Object?>.value(const <FlightWatch>[]);
 
     final unread = signedIn
-        ? FlightNotifications.unread(force: force)
-            .then<int>((items) => items.length, onError: (_) => 0)
+        ? _repo.api.unreadNotificationCount().then<int>(
+              (count) => count,
+              onError: (_) => 0,
+            )
         : Future<int>.value(0);
 
     final results = await Future.wait<Object?>([health, watches, unread]);
@@ -113,6 +115,7 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
     final d = fDark(context);
     final watchCount = _watches.length;
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('home_title', 'Uçuş radarı'),
       showBack: widget.asTab ? false : null,
       bottomInset: widget.asTab
@@ -159,7 +162,7 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
               const SizedBox(height: 12),
             ],
             Text(
-              ft('home_hero', 'Uçuşu izlə, elanını bağla'),
+              ft('home_hero', 'Uçuşu izlə, gecikməni bil'),
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
@@ -179,6 +182,7 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
           gap: 16,
           children: [
             Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FTileGrid(
                   tiles: [
@@ -268,15 +272,16 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
               const FCardSkeleton(rows: 2)
             else
               ..._watchSection(d),
-            FBrandActionCard(
-              icon: PhosphorIconsFill.package,
-              title: ft('home_link_title', 'Elanını uçuşa bağla'),
-              subtitle: ft(
-                'home_link_hint',
-                'Marşrut və saat özü dolacaq',
+            if (kFlightListingLinkEnabled)
+              FBrandActionCard(
+                icon: PhosphorIconsFill.package,
+                title: ft('home_link_title', 'Elanını uçuşa bağla'),
+                subtitle: ft(
+                  'home_link_hint',
+                  'Marşrut və saat özü dolacaq',
+                ),
+                onTap: () => _open(const LinkRoutePickScreen()),
               ),
-              onTap: () => _open(const LinkRoutePickScreen()),
-            ),
           ],
         ),
       ],
@@ -544,7 +549,8 @@ class _WatchRow extends StatelessWidget {
   /// У опоздания в значке стоит величина: «40 DƏQ GECİKİR». В остальных
   /// случаях — подпись сервера, она уже переведена.
   String _statusText(FlightSummary? flight, String fallback) {
-    final delay = flight?.departureDelayMinutes;
+    final delay =
+        flight?.arrivalDelayMinutes ?? flight?.departureDelayMinutes;
     if (flight?.status == 'delayed' && delay != null && delay > 0) {
       return ft('home_delay_badge', '{n} DƏQ GECİKİR', {'n': '$delay'})
           .toUpperCase();
@@ -561,9 +567,10 @@ class _WatchRow extends StatelessWidget {
       flight.arrivalCode ?? '—',
     ].join(' → ');
 
-    final delay = flight.departureDelayMinutes;
+    final delay = flight.arrivalDelayMinutes ?? flight.departureDelayMinutes;
     if (flight.status == 'delayed' && delay != null && delay > 0) {
-      final clock = flight.departureLocal?.clock;
+      // `departure_local` — расписание; новое время = оно плюс задержка (§6.1).
+      final clock = fClockPlus(flight.departureLocal?.clock, delay);
       if (clock != null) {
         return '$route · ${ft('home_new_time', 'yeni saat {t}', {'t': clock})}';
       }

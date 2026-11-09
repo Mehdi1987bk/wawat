@@ -43,8 +43,8 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
 
   /// Сколько строк показываем и сколько кодов разрешено доспросить. Экран
   /// не должен съедать минутный бюджет раздела (§4.4).
-  static const _maxRows = 12;
-  static const _maxLookups = 8;
+  static const _maxRows = 10;
+  static const _maxLookups = 10;
 
   List<GlobalDelayItem> _items = const [];
   final Map<String, AirportSummary> _airports = {};
@@ -60,7 +60,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -86,7 +86,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
   /// равно загружается для названий городов, — потом точечные запросы.
   Future<void> _resolveNames() async {
     try {
-      final catalog = (await _repo.airports(limit: 200)).data ?? const [];
+      final catalog = (await _repo.airports(limit: 50)).data ?? const [];
       FlightCityNames.remember(catalog);
       for (final airport in catalog) {
         for (final code in [airport.icao, airport.iata, airport.code]) {
@@ -104,14 +104,22 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     for (final item in [..._measured().take(_maxRows), ..._unmeasured()]) {
       final icao = item.airportIcao?.toUpperCase();
       if (icao == null || _airports.containsKey(icao)) continue;
+      final saved = await FlightAirportDiskCache.read(icao);
+      if (saved != null) {
+        _airports[icao] = saved;
+        continue;
+      }
       if (!wanted.contains(icao)) wanted.add(icao);
       if (wanted.length >= _maxLookups) break;
     }
+    if (!mounted) return;
+    setState(() {});
     for (final icao in wanted) {
       try {
         final airport = (await _repo.airport(icao)).data?.summary;
         if (airport == null) continue;
         _airports[icao] = airport;
+        FlightAirportDiskCache.write(icao, airport);
         if (!mounted) return;
         setState(() {});
       } catch (_) {
@@ -136,19 +144,23 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
   int _minutesOf(GlobalDelayItem item) =>
       item.worstMedian?.value.inMinutes ?? 0;
 
-  /// Порог «ciddi» и «orta» считается на телефоне: готового деления API не
-  /// отдаёт.
-  FTone _tone(int minutes) {
-    if (minutes >= 45) return FTone.bad;
-    if (minutes >= 20) return FTone.warn;
-    return FTone.ok;
+  /// §9.2: «ciddi / orta» — по `delayIndex` (0–5, чем меньше, тем лучше).
+  /// Готового деления API не отдаёт. Минуты — только если индекса нет.
+  int _level(GlobalDelayItem item) {
+    final index = item.worstIndex;
+    if (index != null) return index >= 3 ? 2 : (index >= 1.5 ? 1 : 0);
+    final minutes = _minutesOf(item);
+    return minutes >= 45 ? 2 : (minutes >= 20 ? 1 : 0);
   }
 
-  String _toneLabel(int minutes) {
-    if (minutes >= 45) return ft('gdelay_severe', 'Ciddi');
-    if (minutes >= 20) return ft('gdelay_moderate', 'Orta');
-    return ft('gdelay_normal', 'Normal');
-  }
+  FTone _tone(GlobalDelayItem item) =>
+      const [FTone.ok, FTone.warn, FTone.bad][_level(item)];
+
+  String _toneLabel(GlobalDelayItem item) => switch (_level(item)) {
+        2 => ft('gdelay_severe', 'Ciddi'),
+        1 => ft('gdelay_moderate', 'Orta'),
+        _ => ft('gdelay_normal', 'Normal'),
+      };
 
   AirportSummary? _airportOf(GlobalDelayItem item) {
     final icao = item.airportIcao?.toUpperCase();
@@ -172,8 +184,9 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
   @override
   Widget build(BuildContext context) {
     final measured = _measured();
-    final severe = measured.where((item) => _minutesOf(item) >= 45).length;
+    final severe = measured.where((item) => _level(item) == 2).length;
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('gdelay_title', 'Qlobal gecikmələr'),
       hero: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
@@ -312,7 +325,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
       final airport = _airportOf(item);
       if (airport?.lat == null || airport?.lon == null) continue;
       final minutes = _minutesOf(item);
-      final tone = _tone(minutes);
+      final tone = _tone(item);
       out.add(FMapHeat(
         point: LatLng(airport!.lat!, airport.lon!),
         radius: minutes >= 45 ? 16 : (minutes >= 20 ? 12 : 9),
@@ -336,7 +349,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
                     _airportOf(item)!.lon!,
                   ),
                   code: _code(item),
-                  muted: _minutesOf(item) < 20,
+                  muted: _level(item) == 0,
                   onTap: () => _open(item),
                 ),
           ],
@@ -357,7 +370,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
   }) {
     final d = fDark(context);
     final minutes = _minutesOf(item);
-    final tone = _tone(minutes);
+    final tone = _tone(item);
     final share = top <= 0 ? 0.0 : (minutes / top * 100).clamp(2, 100);
     return InkWell(
       onTap: () => _open(item),
@@ -393,7 +406,9 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        fMinutesShort(minutes),
+                        minutes < 0
+                            ? '−${fMinutesShort(minutes)}'
+                            : fMinutesShort(minutes),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -425,7 +440,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            FBadge(_toneLabel(minutes), tone: tone, fontSize: 10),
+            FBadge(_toneLabel(item), tone: tone, fontSize: 10),
           ],
         ),
       ),

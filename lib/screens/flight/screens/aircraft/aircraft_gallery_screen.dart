@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -138,18 +139,13 @@ class AircraftGalleryScreen extends StatelessWidget {
               ),
       );
 
-  /// Карточка прав. Строки `attributions[]` приходят готовым HTML — теги
-  /// снимаются, текст показывается как есть. Ниже — условие лицензии своими
-  /// словами: сырой enum провайдера на экран не выводится.
+  /// Карточка прав: подпись автора с рабочими ссылками, ниже — условие
+  /// лицензии своими словами. Сырой enum провайдера на экран не выводится.
   Widget _copyright(BuildContext context, AircraftImage image) {
     final d = fDark(context);
-    final lines = image.attributions
-        .map(fStripHtml)
-        .where((line) => line.isNotEmpty)
-        .toList();
-    if (lines.isEmpty && image.author != null) {
-      lines.add('Photo © ${image.author}');
-    }
+    final hasAuthor = image.author != null ||
+        image.attributions.any((line) => line.trim().isNotEmpty);
+    final lines = <String>[];
     final license = AircraftLicense.shortName(image.license);
     final note = fLicenseNote(image.license);
     if (license != null) {
@@ -159,7 +155,7 @@ class AircraftGalleryScreen extends StatelessWidget {
             : '${ft('gallery_license', 'Lisenziya')}: $license — $note',
       );
     }
-    if (lines.isEmpty) {
+    if (lines.isEmpty && !hasAuthor) {
       lines.add(ft('gallery_rights_unknown', 'Müəllif göstərilməyib'));
     }
 
@@ -189,6 +185,7 @@ class AircraftGalleryScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
+                FAttribution(image: image),
                 for (final line in lines)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 2),
@@ -260,30 +257,49 @@ String? fLicenseNote(String? license) {
   }
 }
 
-/// Подпись под фото. `attributions[]` приходит строками HTML — теги
-/// убираются, текст показывается как есть. Показывать её обязательно там, где
-/// показано фото (§4.5).
-String? fAttributionText(AircraftImage image) {
-  final lines = image.attributions
-      .map(fStripHtml)
-      .where((line) => line.isNotEmpty)
-      .toList();
-  if (lines.isNotEmpty) return lines.join(' · ');
-  final author = image.author;
-  if (author == null || author.isEmpty) return null;
-  return 'Photo © $author';
-}
+/// Подпись под фото (§4.4): `attributions[]` — строки HTML, и ссылки в них
+/// должны открываться, это условие лицензии снимка. Показывать там же, где
+/// показано фото.
+class FAttribution extends StatelessWidget {
+  const FAttribution({super.key, required this.image});
 
-/// Убирает теги и разворачивает частые сущности: строки авторства приходят
-/// готовым HTML, а показывать их нужно обычным текстом.
-String fStripHtml(String raw) => raw
-    .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), ' ')
-    .replaceAll(RegExp(r'<[^>]*>'), '')
-    .replaceAll('&amp;', '&')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&middot;', '·')
-    .replaceAll('&copy;', '©')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
+  final AircraftImage image;
+
+  /// HTML чужой, поэтому открываются только обычные веб-ссылки.
+  Future<bool> _openLink(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null && (uri.isScheme('http') || uri.isScheme('https'))) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+      height: 1.4,
+      color: cText3(fDark(context)),
+    );
+    final lines = image.attributions.where((l) => l.trim().isNotEmpty).toList();
+    if (lines.isEmpty) {
+      final author = image.author;
+      if (author == null || author.isEmpty) return const SizedBox.shrink();
+      return Text('Photo © $author', style: style);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final line in lines)
+          HtmlWidget(
+            line,
+            textStyle: style,
+            // У ссылок провайдера бывает адрес вида `//commons.wikimedia.org`.
+            baseUrl: Uri.https('commons.wikimedia.org'),
+            onTapUrl: _openLink,
+          ),
+      ],
+    );
+  }
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../presentation/resourses/theme_colors.dart';
+import '../../data/flight_link_store.dart';
 import '../../data/flight_map_prefs.dart';
 import '../../data/flight_radar.dart';
 import '../../flight_shell.dart';
@@ -84,11 +85,12 @@ class _MapFiltersScreenState extends State<MapFiltersScreen> {
                   selected: _prefs.scope == FMapScope.all,
                   onTap: () => _prefs.setScope(FMapScope.all),
                 ),
-                _pill(
-                  label: ft('filters_which_ours', 'Bizim marşrutlar'),
-                  selected: _prefs.scope == FMapScope.ourRoutes,
-                  onTap: () => _prefs.setScope(FMapScope.ourRoutes),
-                ),
+                if (kFlightListingLinkEnabled)
+                  _pill(
+                    label: ft('filters_which_ours', 'Bizim marşrutlar'),
+                    selected: _prefs.scope == FMapScope.ourRoutes,
+                    onTap: () => _prefs.setScope(FMapScope.ourRoutes),
+                  ),
                 _pill(
                   label: ft('filters_which_watched', 'İzlədiyim'),
                   selected: _prefs.scope == FMapScope.watched,

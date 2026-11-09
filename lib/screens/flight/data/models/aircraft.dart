@@ -68,23 +68,23 @@ class AircraftLicense {
       case allRightsReserved:
         return 'All rights reserved';
       case byNcSa:
-        return 'CC BY-NC-SA 4.0';
+        return 'CC BY-NC-SA';
       case byNc:
-        return 'CC BY-NC 4.0';
+        return 'CC BY-NC';
       case byNcNd:
-        return 'CC BY-NC-ND 4.0';
+        return 'CC BY-NC-ND';
       case by:
-        return 'CC BY 4.0';
+        return 'CC BY';
       case bySa:
-        return 'CC BY-SA 4.0';
+        return 'CC BY-SA';
       case byNd:
-        return 'CC BY-ND 4.0';
+        return 'CC BY-ND';
       case noKnownRestrictions:
         return 'No known copyright restrictions';
       case usGovernmentWork:
         return 'U.S. Government work';
       case cc0:
-        return 'CC0 1.0';
+        return 'CC0';
       case publicDomainMark:
         return 'Public Domain Mark';
       default:

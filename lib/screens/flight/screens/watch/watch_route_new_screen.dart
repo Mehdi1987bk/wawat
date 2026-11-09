@@ -11,9 +11,11 @@ import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
 import '../../ui/flight_states.dart';
+import '../../ui/flight_status_visual.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import '../airport/airport_list_screen.dart';
+import '../flight/flight_card_screen.dart';
 import 'watch_center_screen.dart';
 import 'watch_new_screen.dart';
 import 'watch_signin_screen.dart';
@@ -26,8 +28,13 @@ import 'watch_signin_screen.dart';
 /// `events` здесь не передаётся: на этом экране тумблеров нет, а без ключа
 /// сервер включает семь событий по умолчанию. Терминал и баггажную лен­ту
 /// можно добавить потом на карточке подписки.
+///
+/// С [openCard] это режим «Маршрут» из поиска (§9.3): тот же выбор, но касание
+/// по рейсу открывает его карточку, а подписки не создаёт.
 class WatchRouteNewScreen extends StatefulWidget {
-  const WatchRouteNewScreen({super.key});
+  const WatchRouteNewScreen({super.key, this.openCard = false});
+
+  final bool openCard;
 
   @override
   State<WatchRouteNewScreen> createState() => _WatchRouteNewScreenState();
@@ -66,26 +73,30 @@ class _WatchRouteNewScreenState extends State<WatchRouteNewScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
-      title: ft('watch_new_title', 'Uçuş izləməyə al'),
+      title: widget.openCard
+          ? ft('search_route_title', 'Marşrutla axtar')
+          : ft('watch_new_title', 'Uçuş izləməyə al'),
       stale: _stale,
       hero: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FSegment(
-              onHero: true,
-              index: 1,
-              items: [
-                ft('watch_by_number', 'Uçuş nömrəsi'),
-                ft('watch_by_route', 'Marşrut'),
-              ],
-              onChanged: (value) {
-                if (value == 1) return;
-                FlightNav.replace(context, const WatchNewScreen());
-              },
-            ),
-            const SizedBox(height: 14),
+            if (!widget.openCard) ...[
+              FSegment(
+                onHero: true,
+                index: 1,
+                items: [
+                  ft('watch_by_number', 'Uçuş nömrəsi'),
+                  ft('watch_by_route', 'Marşrut'),
+                ],
+                onChanged: (value) {
+                  if (value == 1) return;
+                  FlightNav.replace(context, const WatchNewScreen());
+                },
+              ),
+              const SizedBox(height: 14),
+            ],
             FEqualRow(
               children: [
                 Expanded(
@@ -156,7 +167,7 @@ class _WatchRouteNewScreenState extends State<WatchRouteNewScreen> {
       slivers: [
         FlightBody(gap: 12, children: _body()),
       ],
-      bottom: _flights.isEmpty
+      bottom: _flights.isEmpty || widget.openCard
           ? null
           : FPrimaryButton(
               label: ft('watch_route_save', 'Seçilmiş uçuşu izləməyə al'),
@@ -229,11 +240,11 @@ class _WatchRouteNewScreenState extends State<WatchRouteNewScreen> {
         children: [
           for (var i = 0; i < _flights.length; i++) ...[
             if (i != 0) const SizedBox(height: 8),
-            _flightRow(_flights[i]),
+            widget.openCard ? _cardRow(_flights[i]) : _flightRow(_flights[i]),
           ],
         ],
       ),
-      if (!_signedIn)
+      if (!_signedIn && !widget.openCard)
         FGhostButton(
           label: ft('watch_signin_hint', 'Hesaba daxil olmamısan? Daxil ol'),
           onTap: () => FlightNav.push(
@@ -253,6 +264,32 @@ class _WatchRouteNewScreenState extends State<WatchRouteNewScreen> {
         ),
         icon: PhosphorIconsBold.lightbulb,
       );
+
+  /// Строка режима поиска: готовая строка рейса, по касанию — карточка.
+  Widget _cardRow(FlightSummary flight) {
+    final visual = fStatusVisual(flight.status);
+    final from = flight.departureLocal?.clock;
+    final to = flight.arrivalLocal?.clock;
+    return FFlightRow(
+      number: flight.displayNumber,
+      statusLabel: flight.statusLabel ?? visual.label,
+      statusTone: visual.tone,
+      route: '${flight.departureCode ?? '—'} → ${flight.arrivalCode ?? '—'}',
+      times: from == null ? null : '$from → ${to ?? '—'}',
+      meta: flight.airline?.name,
+      onTap: () => FlightNav.push(
+        context,
+        FlightCardScreen(
+          flightKey: flight.key ??
+              FlightKey(
+                number: flight.number,
+                flightDate: flight.flightDate ?? fApiDate(_date),
+                departureCode: flight.departureCode ?? _from?.code,
+              ),
+        ),
+      ),
+    );
+  }
 
   Widget _flightRow(FlightSummary flight) {
     final d = fDark(context);

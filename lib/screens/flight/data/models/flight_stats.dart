@@ -48,33 +48,89 @@ class DelaySpan {
   bool get isNegative => value.isNegative;
 }
 
-/// `GET /flights/{number}/delays` — статистика задержек рейса.
+/// `GET /flights/{number}/delays` — отчёт целиком (§6.9): отдельно по вылету
+/// (`origins`) и по прилёту (`destinations`), в каждом массиве по элементу на
+/// час вылета по расписанию.
+class FlightDelayReport {
+  final String? number;
+  final List<FlightDelayStats> origins;
+  final List<FlightDelayStats> destinations;
+
+  const FlightDelayReport({
+    this.number,
+    this.origins = const [],
+    this.destinations = const [],
+  });
+
+  factory FlightDelayReport.fromJson(Map<String, dynamic> json) =>
+      FlightDelayReport(
+        number: jString(json['number']),
+        origins: jMapList(json['origins'])
+            .map(FlightDelayStats.fromJson)
+            .toList(growable: false),
+        destinations: jMapList(json['destinations'])
+            .map(FlightDelayStats.fromJson)
+            .toList(growable: false),
+      );
+
+  bool get isEmpty =>
+      origins.every((item) => item.isEmpty) &&
+      destinations.every((item) => item.isEmpty);
+
+  /// Элемент с часом рейса пользователя, иначе — с наибольшим объёмом.
+  static FlightDelayStats? pick(List<FlightDelayStats> items, int? hourUtc) {
+    if (items.isEmpty) return null;
+    if (hourUtc != null) {
+      for (final item in items) {
+        if (item.scheduledHourUtc == hourUtc) return item;
+      }
+    }
+    return items.reduce((best, item) =>
+        (item.numConsideredFlights ?? 0) > (best.numConsideredFlights ?? 0)
+            ? item
+            : best);
+  }
+}
+
+/// Статистика одного конца рейса и одного часа расписания.
 ///
 /// `class` в Dart ключевое слово, поэтому поле называется [delayClass].
-/// Периода наблюдения и «худшего часа» в ответе нет: единственное число —
-/// `numConsideredFlights`, поэтому диапазон дат на экране не показывается.
 class FlightDelayStats {
+  final String? airportIcao;
+  final int? scheduledHourUtc;
   final DelaySpan? medianDelay;
   final List<DelayPercentile> percentiles;
   final List<DelayBracket> brackets;
   final int? numConsideredFlights;
   final String? delayClass;
 
+  /// Период наблюдения: `2026-08-07 17:25`.
+  final String? fromUtc;
+  final String? toUtc;
+
   const FlightDelayStats({
+    this.airportIcao,
+    this.scheduledHourUtc,
     this.medianDelay,
     this.percentiles = const [],
     this.brackets = const [],
     this.numConsideredFlights,
     this.delayClass,
+    this.fromUtc,
+    this.toUtc,
   });
 
   factory FlightDelayStats.fromJson(Map<String, dynamic> json) =>
       FlightDelayStats(
+        airportIcao: jString(json['airportIcao']),
+        scheduledHourUtc: jInt(json['scheduledHourUtc']),
         medianDelay: DelaySpan.parse(json['medianDelay']),
         percentiles: DelayPercentile.parseAll(json['delayPercentiles']),
         brackets: DelayBracket.parseAll(json['numFlightsDelayedBrackets']),
         numConsideredFlights: jInt(json['numConsideredFlights']),
         delayClass: jString(json['class']),
+        fromUtc: jString(json['fromUtc']),
+        toUtc: jString(json['toUtc']),
       );
 
   bool get isEmpty =>
@@ -120,38 +176,37 @@ class DelayPercentile {
   String get label => 'P$percentile';
 }
 
-/// Группа задержек: сколько рейсов попало в интервал.
+/// Группа задержек: сколько рейсов попало в интервал. У первого интервала нет
+/// нижней границы, у последнего — верхней (§6.9).
 class DelayBracket {
   final DelaySpan? from;
   final DelaySpan? to;
   final int? numFlights;
 
-  const DelayBracket({this.from, this.to, this.numFlights});
+  /// Доля от 0 до 1, как прислал провайдер.
+  final double? share;
 
-  static List<DelayBracket> parseAll(Object? raw) {
-    if (raw is! List) return const [];
-    final out = <DelayBracket>[];
-    for (final item in raw) {
-      if (item is Map) {
-        final m = Map<String, dynamic>.from(item);
-        out.add(DelayBracket(
-          from: DelaySpan.parse(m['from'] ?? m['lowerBound'] ?? m['min']),
-          to: DelaySpan.parse(m['to'] ?? m['upperBound'] ?? m['max']),
-          numFlights:
-              jInt(m['numFlights'] ?? m['count'] ?? m['numberOfFlights']),
-        ));
-      }
-    }
-    return out;
-  }
+  const DelayBracket({this.from, this.to, this.numFlights, this.share});
 
-  /// `0–15 dəq` / `120+ dəq` — числа берутся из ответа, подпись собирается
-  /// на экране.
+  static List<DelayBracket> parseAll(Object? raw) => jMapList(raw)
+      .map((m) => DelayBracket(
+            from: DelaySpan.parse(m['delayedFrom']),
+            to: DelaySpan.parse(m['delayedTo']),
+            numFlights: jInt(m['num']),
+            share: jDouble(m['percentage']),
+          ))
+      .toList(growable: false);
+
+  /// `0–15 dəq` / `120+ dəq` / `< -120 dəq` — числа берутся из ответа,
+  /// подпись собирается на экране.
   String range(String minuteSuffix) {
-    final a = from?.minutes ?? 0;
+    final a = from?.minutes;
     final b = to?.minutes;
+    if (a == null && b == null) return '—';
+    if (a == null) return '< $b $minuteSuffix';
     if (b == null) return '$a+ $minuteSuffix';
-    return '$a–$b $minuteSuffix';
+    final dash = a < 0 || b < 0 ? ' … ' : '–';
+    return '$a$dash$b $minuteSuffix';
   }
 }
 
@@ -193,11 +248,17 @@ class DelaySide {
   bool get hasMeasurement => delayIndex != null || medianDelay != null;
 }
 
-/// `GET /airports/{code}/delays` — задержки аэропорта.
+/// Снимок задержек аэропорта (§6.10). `GET /airports/{code}/delays` без окна
+/// отдаёт один такой объект, с `from` и `to` — массив с шагом 15 минут.
 class AirportDelays {
   final String? airportIcao;
+
+  /// Границы окна по часам аэропорта: `2026-11-09 20:30+03:00`.
   final String? from;
   final String? to;
+
+  final DateTime? fromUtc;
+  final DateTime? toUtc;
   final DelaySide? departures;
   final DelaySide? arrivals;
 
@@ -205,6 +266,8 @@ class AirportDelays {
     this.airportIcao,
     this.from,
     this.to,
+    this.fromUtc,
+    this.toUtc,
     this.departures,
     this.arrivals,
   });
@@ -214,16 +277,95 @@ class AirportDelays {
     final arr = jMap(json['arrivalsDelayInformation']);
     return AirportDelays(
       airportIcao: jString(json['airportIcao']),
-      from: jString(json['from']),
-      to: jString(json['to']),
+      from: jLocalOf(json['from']),
+      to: jLocalOf(json['to']),
+      fromUtc: jUtcOf(json['from']),
+      toUtc: jUtcOf(json['to']),
       departures: dep == null ? null : DelaySide.fromJson(dep),
       arrivals: arr == null ? null : DelaySide.fromJson(arr),
     );
   }
 
+  /// `data` — объект или массив, смотря по запросу. `data: null` остаётся
+  /// `null`: это «статистики нет», а не ошибка.
+  static List<AirportDelays>? parseAll(Object? raw) {
+    if (raw is List) {
+      return jMapList(raw).map(AirportDelays.fromJson).toList(growable: false);
+    }
+    final single = jMap(raw);
+    return single == null ? null : [AirportDelays.fromJson(single)];
+  }
+
   bool get hasAnyMeasurement =>
       (departures?.hasMeasurement ?? false) ||
       (arrivals?.hasMeasurement ?? false);
+}
+
+/// Итог по окну для одной стороны аэропорта.
+///
+/// Снимки идут с шагом 15 минут, но каждый покрывает два часа, поэтому сумма
+/// по всем посчитала бы один рейс до восьми раз. Рейсы складываются только по
+/// снимкам, окна которых не пересекаются, начиная с последнего.
+class DelayPeriodTotals {
+  final int? numTotal;
+  final int? numQualifiedTotal;
+  final int? numCancelled;
+  final DelaySpan? peakMedian;
+  final double? peakIndex;
+
+  const DelayPeriodTotals({
+    this.numTotal,
+    this.numQualifiedTotal,
+    this.numCancelled,
+    this.peakMedian,
+    this.peakIndex,
+  });
+
+  factory DelayPeriodTotals.of(
+    List<AirportDelays> snapshots,
+    DelaySide? Function(AirportDelays snapshot) sideOf,
+  ) {
+    DelaySpan? peakMedian;
+    double? peakIndex;
+    for (final snapshot in snapshots) {
+      final side = sideOf(snapshot);
+      final median = side?.medianDelay;
+      if (median != null &&
+          (peakMedian == null || median.value > peakMedian.value)) {
+        peakMedian = median;
+      }
+      final index = side?.delayIndex;
+      if (index != null && (peakIndex == null || index > peakIndex)) {
+        peakIndex = index;
+      }
+    }
+
+    int? total;
+    int? qualified;
+    int? cancelled;
+    DateTime? edge;
+    for (final snapshot in snapshots.reversed) {
+      final from = snapshot.fromUtc;
+      final to = snapshot.toUtc;
+      if (from == null || to == null) continue;
+      if (edge != null && to.isAfter(edge)) continue;
+      edge = from;
+      final side = sideOf(snapshot);
+      if (side == null) continue;
+      total = (total ?? 0) + (side.numTotal ?? 0);
+      qualified = (qualified ?? 0) + (side.numQualifiedTotal ?? 0);
+      cancelled = (cancelled ?? 0) + (side.numCancelled ?? 0);
+    }
+    return DelayPeriodTotals(
+      numTotal: total,
+      numQualifiedTotal: qualified,
+      numCancelled: cancelled,
+      peakMedian: peakMedian,
+      peakIndex: peakIndex,
+    );
+  }
+
+  bool get hasMeasurement => peakMedian != null || peakIndex != null;
 }
 
 /// `GET /airports/{code}/routes` — направления. `data` сразу массив:
@@ -307,7 +449,7 @@ class SolarInfo {
   final double? sunElevation;
   final double? sunAzimuth;
 
-  /// Интервалы светового дня как их дал провайдер.
+  /// Значения провайдера: `Night`, `Day` и другие (§6.12).
   final List<String> dayTime;
 
   final Map<String, String> points;
@@ -335,40 +477,28 @@ class SolarInfo {
   factory SolarInfo.fromJson(Map<String, dynamic> json) {
     final points = <String, String>{};
     for (final key in order) {
-      final v = jString(json[key]);
+      final v = jLocalOf(json[key]);
       if (v != null) points[key] = v;
     }
-    final rawDay = json['dayTime'];
-    final day = <String>[];
-    if (rawDay is List) {
-      for (final item in rawDay) {
-        if (item is Map) {
-          final m = Map<String, dynamic>.from(item);
-          final from = jString(m['from'] ?? m['start']);
-          final to = jString(m['to'] ?? m['end']);
-          if (from != null || to != null) {
-            day.add('${from ?? ''}${to == null ? '' : ' — $to'}');
-          }
-        } else {
-          final s = jString(item);
-          if (s != null) day.add(s);
-        }
-      }
-    } else {
-      final s = jString(rawDay);
-      if (s != null) day.add(s);
-    }
     return SolarInfo(
-      sunElevation: jDouble(json['sunElevation']),
-      sunAzimuth: jDouble(json['sunAzimuth']),
-      dayTime: day,
+      sunElevation: _degrees(json['sunElevation']),
+      sunAzimuth: _degrees(json['sunAzimuth']),
+      dayTime: jStringList(json['dayTime']),
       points: points,
     );
   }
 
-  /// Солнце ниже горизонта — «НОЧЬ». Считается в приложении: такого поля нет.
-  bool? get isNight =>
-      sunElevation == null ? null : sunElevation! < 0;
+  static double? _degrees(Object? raw) =>
+      raw is Map ? jDouble(raw['deg']) : jDouble(raw);
+
+  /// «Ночь» и «день» — из `dayTime`. У остальных значений провайдера (сумерки)
+  /// решает высота солнца.
+  bool? get isNight {
+    final values = dayTime.map((value) => value.toLowerCase()).toList();
+    if (values.contains('night')) return true;
+    if (values.contains('day')) return false;
+    return sunElevation == null ? null : sunElevation! < 0;
+  }
 
   String? get sunrise => points['sunrise'];
   String? get sunset => points['sunset'];

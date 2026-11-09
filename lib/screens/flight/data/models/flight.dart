@@ -367,6 +367,32 @@ class FlightLocation {
       );
 
   bool get hasPosition => lat != null && lon != null;
+
+  /// Высота для показа (§4.6). В крейсерском полёте приходит `altitude_m: 0`
+  /// и `altitude_ft: 0`, а настоящая высота лежит в `pressure_altitude_ft`.
+  int? get shownAltitudeFt {
+    final pressure = pressureAltitudeFt;
+    if (pressure != null && pressure > 0) return pressure;
+    final feet = altitudeFt;
+    if (feet != null && feet > 0) return feet;
+    final meters = altitudeM;
+    return meters != null && meters > 0 ? (meters / 0.3048).round() : null;
+  }
+
+  int? get shownAltitudeM {
+    final pressure = pressureAltitudeFt;
+    if (pressure != null && pressure > 0) return (pressure * 0.3048).round();
+    final meters = altitudeM;
+    if (meters != null && meters > 0) return meters;
+    final feet = altitudeFt;
+    return feet != null && feet > 0 ? (feet * 0.3048).round() : null;
+  }
+
+  /// `pressure_hpa: 0` значит «неизвестно».
+  double? get shownPressureHpa {
+    final value = pressureHpa;
+    return value != null && value > 0 ? value : null;
+  }
 }
 
 /// Точка следа. Приходит только в `/detail` и только если координаты были.
@@ -518,6 +544,13 @@ class FlightDetail {
   bool arrivalOverdue(DateTime now) {
     if (summary.arrivalConfirmed) return false;
     final expected = arrival.best?.utc ?? summary.arrivalAt;
+    if (expected == null) return false;
+    return now.toUtc().isAfter(expected);
+  }
+
+  bool departureOverdue(DateTime now) {
+    if (summary.departureConfirmed) return false;
+    final expected = departure.best?.utc ?? summary.departureAt;
     if (expected == null) return false;
     return now.toUtc().isAfter(expected);
   }

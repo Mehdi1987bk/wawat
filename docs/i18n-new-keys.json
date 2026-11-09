@@ -2740,6 +2740,16 @@
     "es": ""
   },
   {
+    "key": "flight.aircraft_today_flight",
+    "group": "flight",
+    "az": "Bu günkü uçuş: {n}",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
     "key": "flight.aircraft_type",
     "group": "flight",
     "az": "Tip",
@@ -2943,26 +2953,6 @@
     "key": "flight.airport_links",
     "group": "flight",
     "az": "Keçidlər",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.airport_listings",
-    "group": "flight",
-    "az": "Wawatair elanları",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.airport_listings_count",
-    "group": "flight",
-    "az": "{n} aktiv",
     "en": "",
     "ru": "",
     "tr": "",
@@ -3252,7 +3242,7 @@
   {
     "key": "flight.airports_saved_empty_message",
     "group": "flight",
-    "az": "Siyahıdakı ulduza toxun — liman burada saxlanacaq. Yalnız bu cihazda.",
+    "az": "Bu siyahıda seçilmiş liman yoxdur. Axtarışla tap: GYD, IST, DXB.",
     "en": "",
     "ru": "",
     "tr": "",
@@ -3570,6 +3560,16 @@
     "es": ""
   },
   {
+    "key": "flight.board_unconfirmed",
+    "group": "flight",
+    "az": "Enməli idi — təsdiq yoxdur",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
     "key": "flight.board_window_default",
     "group": "flight",
     "az": "Standart pəncərə",
@@ -3820,16 +3820,6 @@
     "es": ""
   },
   {
-    "key": "flight.card_awaiting",
-    "group": "flight",
-    "az": "GÖZLƏNİLİR",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
     "key": "flight.card_belt_short",
     "group": "flight",
     "az": "Lent {b}",
@@ -3933,16 +3923,6 @@
     "key": "flight.card_check_in",
     "group": "flight",
     "az": "Check-in masası",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.card_confirmed",
-    "group": "flight",
-    "az": "TƏSDİQLƏNDİ",
     "en": "",
     "ru": "",
     "tr": "",
@@ -4690,16 +4670,6 @@
     "es": ""
   },
   {
-    "key": "flight.card_to_departure",
-    "group": "flight",
-    "az": "Gedişə {time}",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
     "key": "flight.card_track",
     "group": "flight",
     "az": "Kurs",
@@ -4890,66 +4860,6 @@
     "es": ""
   },
   {
-    "key": "flight.delays_class",
-    "group": "flight",
-    "az": "Hesablama sinfi",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.delays_class_excellent",
-    "group": "flight",
-    "az": "Çox yaxşı",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.delays_class_fair",
-    "group": "flight",
-    "az": "Orta",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.delays_class_good",
-    "group": "flight",
-    "az": "Yaxşı",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.delays_class_poor",
-    "group": "flight",
-    "az": "Pis",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.delays_class_very_poor",
-    "group": "flight",
-    "az": "Çox pis",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
     "key": "flight.delays_considered",
     "group": "flight",
     "az": "Nəzərə alınan uçuş",
@@ -5110,16 +5020,6 @@
     "es": ""
   },
   {
-    "key": "flight.delays_moment_hint",
-    "group": "flight",
-    "az": "12 saatlıq pəncərə",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
     "key": "flight.delays_none_board",
     "group": "flight",
     "az": "Lövhəyə keç",
@@ -5200,16 +5100,6 @@
     "es": ""
   },
   {
-    "key": "flight.delays_source_note",
-    "group": "flight",
-    "az": "Mənbə qeydi",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
     "key": "flight.delays_title",
     "group": "flight",
     "az": "Gecikmə statistikası",
@@ -5283,6 +5173,26 @@
     "key": "flight.details_belt",
     "group": "flight",
     "az": "Baqaj lenti",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.details_delay",
+    "group": "flight",
+    "az": "Gecikmə",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.details_delay_value",
+    "group": "flight",
+    "az": "{n} dəq",
     "en": "",
     "ru": "",
     "tr": "",
@@ -5403,6 +5313,16 @@
     "key": "flight.details_quality_note",
     "group": "flight",
     "az": "«Cədvəl üzrə» — vaxtlar aviaşirkətin cədvəlindən. «Canlı» — limanın öz yayımından. «Təxmini» — hesablanmış qiymət. Hər tərəfin keyfiyyəti ayrıdır.",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.details_refreshed",
+    "group": "flight",
+    "az": "Məlumat {time} vəziyyətinə görədir",
     "en": "",
     "ru": "",
     "tr": "",
@@ -5922,7 +5842,7 @@
   {
     "key": "flight.entry_message",
     "group": "flight",
-    "az": "Uçuşu izlə, gecikməni əvvəlcədən bil, elanını uçuşa bağla.",
+    "az": "Uçuşu izlə, gecikməni əvvəlcədən bil.",
     "en": "",
     "ru": "",
     "tr": "",
@@ -7312,7 +7232,7 @@
   {
     "key": "flight.history_empty_message",
     "group": "flight",
-    "az": "Bu nömrə son iki həftədə uçmayıb.",
+    "az": "Bu nömrə son 7 gündə uçmayıb.",
     "en": "",
     "ru": "",
     "tr": "",
@@ -7452,7 +7372,7 @@
   {
     "key": "flight.home_hero",
     "group": "flight",
-    "az": "Uçuşu izlə, elanını bağla",
+    "az": "Uçuşu izlə, gecikməni bil",
     "en": "",
     "ru": "",
     "tr": "",
@@ -8700,6 +8620,16 @@
     "es": ""
   },
   {
+    "key": "flight.nearby_all_airports",
+    "group": "flight",
+    "az": "Bütün limanlar",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
     "key": "flight.nearby_all_hint",
     "group": "flight",
     "az": "GPS icazəsi verilməyibsə seçilmiş limanlar göstərilir",
@@ -8742,7 +8672,7 @@
   {
     "key": "flight.nearby_empty_message",
     "group": "flight",
-    "az": "400 km radiusunda liman tapılmadı.",
+    "az": "350 km radiusunda liman tapılmadı.",
     "en": "",
     "ru": "",
     "tr": "",
@@ -9292,7 +9222,7 @@
   {
     "key": "flight.radar_empty_guest_message",
     "group": "flight",
-    "az": "Giriş etsən, izlədiyin uçuşlar xəritədə görünəcək. Girişsiz yalnız bu telefonda işarələnmiş uçuşlar düşür.",
+    "az": "Giriş etsən, izlədiyin uçuşlar xəritədə görünəcək.",
     "en": "",
     "ru": "",
     "tr": "",
@@ -9302,7 +9232,7 @@
   {
     "key": "flight.radar_empty_message",
     "group": "flight",
-    "az": "Xəritə izlədiyin və işarələdiyin uçuşlardan qurulur. Bir uçuşu izləməyə başla — nişanı burada görünəcək.",
+    "az": "Xəritə izlədiyin uçuşlardan qurulur. Bir uçuşu izləməyə başla — nişanı burada görünəcək.",
     "en": "",
     "ru": "",
     "tr": "",
@@ -10003,6 +9933,16 @@
     "key": "flight.search_recents",
     "group": "flight",
     "az": "Son axtarışlar",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.search_route_title",
+    "group": "flight",
+    "az": "Marşrutla axtar",
     "en": "",
     "ru": "",
     "tr": "",
@@ -11350,6 +11290,16 @@
     "es": ""
   },
   {
+    "key": "flight.watch_empty_airports",
+    "group": "flight",
+    "az": "Hava limanları",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
     "key": "flight.watch_empty_by_number",
     "group": "flight",
     "az": "Uçuş nömrəsi ilə",
@@ -11373,6 +11323,16 @@
     "key": "flight.watch_empty_message",
     "group": "flight",
     "az": "İzləməyə aldığın uçuşun statusu, vaxtı, qapısı və baqaj lenti dəyişəndə xəbər göndərəcəyik.",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.watch_empty_radar",
+    "group": "flight",
+    "az": "Radar",
     "en": "",
     "ru": "",
     "tr": "",
@@ -11603,6 +11563,76 @@
     "key": "flight.watch_leg_sheet",
     "group": "flight",
     "az": "Hansı ayağı izləyirsən?",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.watch_mute_1h",
+    "group": "flight",
+    "az": "1 saat",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.watch_mute_24h",
+    "group": "flight",
+    "az": "24 saat",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.watch_mute_8h",
+    "group": "flight",
+    "az": "8 saat",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.watch_mute_note",
+    "group": "flight",
+    "az": "Seçilən müddətdə bu uçuş üzrə bildiriş gəlməyəcək.",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.watch_mute_off",
+    "group": "flight",
+    "az": "Yox",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.watch_mute_title",
+    "group": "flight",
+    "az": "Səssiz rejim",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.watch_mute_week",
+    "group": "flight",
+    "az": "7 gün",
     "en": "",
     "ru": "",
     "tr": "",
@@ -16273,6 +16303,186 @@
     "key": "weekday.wed",
     "group": "weekday",
     "az": "çərşənbə",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.delays_side_departure",
+    "group": "flight",
+    "az": "Uçuş",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.delays_side_arrival",
+    "group": "flight",
+    "az": "Eniş",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.delays_period",
+    "group": "flight",
+    "az": "Müşahidə dövrü",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.delays_moment_window",
+    "group": "flight",
+    "az": "Bu andan əvvəlki 2 saat",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.delays_period_no_data",
+    "group": "flight",
+    "az": "Bu dövr üçün ölçülmüş məlumat yoxdur",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.delays_peak_median",
+    "group": "flight",
+    "az": "Ən yüksək median",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.delays_peak_index",
+    "group": "flight",
+    "az": "Ən yüksək indeks",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_arrival_overdue_at",
+    "group": "flight",
+    "az": "{time}-da enməli idi · təsdiq yoxdur",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_arrival_expected_at",
+    "group": "flight",
+    "az": "Gəliş {time}-da gözlənilir",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_departed",
+    "group": "flight",
+    "az": "uçdu",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_departed_at",
+    "group": "flight",
+    "az": "{time}-da uçdu",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_departure_overdue_at",
+    "group": "flight",
+    "az": "{time}-da uçmalı idi · təsdiq yoxdur",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_departure_expected_at",
+    "group": "flight",
+    "az": "Gediş {time}-da gözlənilir",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_departure_confirmed",
+    "group": "flight",
+    "az": "Gediş təsdiqi",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_awaiting_confirmation",
+    "group": "flight",
+    "az": "təsdiq yoxdur",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_diverted_heading_code",
+    "group": "flight",
+    "az": "Təyyarə {code} limanına yönləndirildi.",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_diverted_heading",
+    "group": "flight",
+    "az": "Təyyarə {city} ({code}) limanına yönləndirildi.",
+    "en": "",
+    "ru": "",
+    "tr": "",
+    "ua": "",
+    "es": ""
+  },
+  {
+    "key": "flight.card_canceled_uncertain_message",
+    "group": "flight",
+    "az": "Uçuş çox güman ki, ləğv olunub, amma təsdiq yoxdur. Məlumat yenilənməyə davam edir.",
     "en": "",
     "ru": "",
     "tr": "",

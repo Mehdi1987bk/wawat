@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 
 import '../../../main.dart';
@@ -20,7 +22,8 @@ import 'models/flight_watch.dart';
 /// отправит запрос, если с прошлого прошло меньше 30 секунд.
 ///
 /// Подписанный рейс не опрашивается вообще: сервер обновляет его сам и
-/// присылает push, поэтому опроса по таймеру в разделе нет нигде.
+/// присылает push. По таймеру обновляются только карточка рейса в воздухе,
+/// табло и радар (§3, см. `FAutoRefresh`).
 class FlightRepository {
   FlightRepository._(this.api);
 
@@ -33,6 +36,17 @@ class FlightRepository {
   final FlightApi api;
 
   final Map<String, _Entry> _cache = {};
+
+  static final Object _pullKey = Object();
+
+  /// Потянули вниз: все запросы загрузки, запущенной внутри [load], идут мимо
+  /// кэша. Через зону — иначе `force` пришлось бы протаскивать через все
+  /// экраны и все их параллельные запросы.
+  static Future<void> refreshing(Future<void> Function() load) =>
+      runZoned(load, zoneValues: {_pullKey: true});
+
+  /// Идёт обновление жестом. Экран в это время не заменяет данные скелетоном.
+  static bool get isPullRefresh => Zone.current[_pullKey] == true;
 
   static const _live = Duration(seconds: 30);
   static const _short = Duration(minutes: 2);
@@ -102,7 +116,7 @@ class FlightRepository {
       _load('history:${_n(number)}:$from:$to', _short,
           () => api.flightHistory(number, from: from, to: to));
 
-  Future<FlightEnvelope<FlightDelayStats>> flightDelays(String number) =>
+  Future<FlightEnvelope<FlightDelayReport>> flightDelays(String number) =>
       _load('fdelays:${_n(number)}', _medium, () => api.flightDelays(number));
 
   // ──────────────────────────── Аэропорты ────────────────────────────
@@ -153,7 +167,7 @@ class FlightRepository {
           () => api.board(code, direction: direction, from: from, to: to),
           force: force);
 
-  Future<FlightEnvelope<AirportDelays>> airportDelays(
+  Future<FlightEnvelope<List<AirportDelays>>> airportDelays(
     String code, {
     String? date,
     String? from,
@@ -282,13 +296,14 @@ class FlightRepository {
     Future<FlightEnvelope<T>> Function() load, {
     bool force = false,
   }) async {
+    final bypass = force || isPullRefresh;
     final entry = _cache[key];
     if (entry != null) {
       final age = DateTime.now().difference(entry.at);
       // `force` не пробивает окно живых данных: 30 секунд для табло и
       // карточки — требование бюджета, а не оптимизация отзывчивости.
       final floorHeld = ttl == _live && age < _live;
-      if (floorHeld || (!force && age < ttl)) {
+      if (floorHeld || (!bypass && age < ttl)) {
         final cached = entry.envelope;
         if (cached is FlightEnvelope<T>) return cached;
       }

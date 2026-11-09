@@ -49,7 +49,7 @@ class _AirportRoutesScreenState extends State<AirportRoutesScreen> {
 
   Future<void> _load() async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -99,6 +99,7 @@ class _AirportRoutesScreenState extends State<AirportRoutesScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('airport_routes_title', '{code} · Marşrutlar', {
         'code': widget.code,
       }),

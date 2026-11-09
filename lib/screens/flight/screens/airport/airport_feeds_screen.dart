@@ -48,7 +48,7 @@ class _AirportFeedsScreenState extends State<AirportFeedsScreen> {
 
   Future<void> _load() async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -71,6 +71,7 @@ class _AirportFeedsScreenState extends State<AirportFeedsScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('airport_feeds_title', '{code} · Data mənbələri', {
         'code': widget.code,
       }),

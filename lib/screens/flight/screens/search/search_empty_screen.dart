@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../presentation/resourses/theme_colors.dart';
-import '../../data/models/flight.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
@@ -10,7 +9,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import '../flight/flight_calendar_screen.dart';
-import '../flight/flight_card_screen.dart';
 import '../watch/watch_route_new_screen.dart';
 
 /// `search/empty` — номер есть, рейса на эту дату нет.
@@ -157,7 +155,18 @@ class SearchEmptyScreen extends StatelessWidget {
   /// одним касанием.
   Widget _datesCard(BuildContext context) {
     final d = fDark(context);
-    final nearest = (dates ?? const <String>[]).take(6).toList(growable: false);
+    final asked = DateTime.tryParse(date);
+    // Ближайшие к искомой дате, а не первые в ответе: ответ начинается с
+    // самой ранней известной даты.
+    int distance(String day) {
+      final value = DateTime.tryParse(day);
+      if (value == null || asked == null) return 0;
+      return value.difference(asked).inDays.abs();
+    }
+
+    final sorted = [...?dates]
+      ..sort((a, b) => distance(a).compareTo(distance(b)));
+    final nearest = (sorted.take(6).toList()..sort());
     return FCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,8 +181,12 @@ class SearchEmptyScreen extends StatelessWidget {
                 InkWell(
                   onTap: () => FlightNav.push(
                     context,
-                    FlightCardScreen(
-                      flightKey: FlightKey(number: number, flightDate: day),
+                    // В дате может лететь два плеча, поэтому сразу на
+                    // карточку нельзя: выбор плеча делает календарь.
+                    FlightCalendarScreen(
+                      number: number,
+                      displayNumber: displayNumber,
+                      selected: day,
                     ),
                   ),
                   borderRadius: FT.rPill,

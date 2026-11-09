@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../presentation/resourses/theme_colors.dart';
+import 'data/flight_repository.dart';
 import 'flight_routes.dart';
 import 'flight_text.dart';
 import 'ui/flight_tokens.dart';
@@ -33,6 +34,7 @@ class FlightScaffold extends StatelessWidget {
     this.backIcon = PhosphorIconsBold.arrowLeft,
     this.showBack,
     this.bottomInset = 0,
+    this.onRefresh,
   });
 
   final String title;
@@ -68,15 +70,19 @@ class FlightScaffold extends StatelessWidget {
   /// приложения, и последняя карточка иначе уезжает под него.
   final double bottomInset;
 
+  /// Потянуть вниз, чтобы обновить (§3). Экран передаёт свою обычную загрузку:
+  /// кэш пропускает её сам — см. [FlightRepository.refreshing].
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final d = fDark(context);
     final canBack =
         showBack ?? (onBack != null || Navigator.of(context).canPop());
-    return Scaffold(
-      backgroundColor: cScreen(d),
-      body: CustomScrollView(
+    final scroll = CustomScrollView(
         controller: controller,
+        physics:
+            onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverAppBar(
             pinned: true,
@@ -155,7 +161,19 @@ class FlightScaffold extends StatelessWidget {
             child: SizedBox(height: (bottom == null ? 28 : 12) + bottomInset),
           ),
         ],
-      ),
+    );
+    final refresh = onRefresh;
+    return Scaffold(
+      backgroundColor: cScreen(d),
+      body: refresh == null
+          ? scroll
+          : RefreshIndicator(
+              color: FT.brand,
+              // Иначе значок выезжает из-под закреплённой шапки неба.
+              edgeOffset: MediaQuery.paddingOf(context).top + 52,
+              onRefresh: () => FlightRepository.refreshing(refresh),
+              child: scroll,
+            ),
       bottomNavigationBar: bottom == null
           ? null
           : Container(

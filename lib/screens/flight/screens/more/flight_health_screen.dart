@@ -39,7 +39,7 @@ class _FlightHealthScreenState extends State<FlightHealthScreen> {
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -61,6 +61,7 @@ class _FlightHealthScreenState extends State<FlightHealthScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('health_title', 'Məlumat mənbələri'),
       hero: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),

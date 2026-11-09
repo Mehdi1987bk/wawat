@@ -47,10 +47,10 @@ class AircraftFleetScreen extends StatefulWidget {
 }
 
 class _AircraftFleetScreenState extends State<AircraftFleetScreen> {
-  /// Сколько страниц берётся за один заход. Сто бортов на страницу — верхний
-  /// предел `per_page`.
-  static const _perPage = 100;
-  static const _maxPages = 6;
+  /// §9.5: `per_page=50`, страницы тянутся все, пока `hasNextPage`. Предел
+  /// только от зацикливания: 2000 бортов нет ни у одной авиакомпании.
+  static const _perPage = 50;
+  static const _maxPages = 40;
 
   final _repo = FlightRepository.instance;
 
@@ -72,6 +72,7 @@ class _AircraftFleetScreenState extends State<AircraftFleetScreen> {
 
   Future<void> _load() async {
     setState(() {
+      // Список тут же очищается, так что скелетон нужен и при обновлении жестом.
       _loading = true;
       _error = null;
       _items.clear();
@@ -130,6 +131,7 @@ class _AircraftFleetScreenState extends State<AircraftFleetScreen> {
   Widget build(BuildContext context) {
     final groups = _groups();
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('fleet_title', '{airline} filosu', {
         'airline': widget.airlineName ?? widget.airlineCode,
       }),

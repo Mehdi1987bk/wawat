@@ -3,7 +3,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_error.dart';
-import '../../data/flight_local_store.dart';
 import '../../data/flight_location.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
@@ -32,7 +31,6 @@ class NearbyScreen extends StatefulWidget {
 
 class _NearbyScreenState extends State<NearbyScreen> {
   final _repo = FlightRepository.instance;
-  final _store = FlightLocalStore.instance;
 
   FlightPlace? _place;
   List<AirportSummary> _airports = const [];
@@ -42,21 +40,28 @@ class _NearbyScreenState extends State<NearbyScreen> {
   @override
   void initState() {
     super.initState();
-    _store.load();
     _load();
   }
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     final place = await FlightGeo.current();
     if (!mounted) return;
     if (!place.hasPlace) {
+      // §9.3: без геолокации — избранные из каталога, без расстояния.
+      List<AirportSummary> featured = const [];
+      try {
+        featured = (await _repo.airports(force: force)).data ?? const [];
+      } catch (_) {
+        // Подсказка, а не содержание экрана: остаётся кнопка «ещё раз».
+      }
+      if (!mounted) return;
       setState(() {
         _place = place;
-        _airports = const [];
+        _airports = featured;
         _loading = false;
       });
       return;
@@ -65,8 +70,8 @@ class _NearbyScreenState extends State<NearbyScreen> {
       final result = await _repo.nearbyAirports(
         lat: place.lat!,
         lon: place.lon!,
-        radiusKm: 400,
-        limit: 12,
+        radiusKm: 350,
+        limit: 10,
         force: force,
       );
       if (!mounted) return;
@@ -90,6 +95,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     final place = _place;
     final found = place?.hasPlace == true;
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('nearby_title', 'Yaxınlıqda'),
       actions: [
         FSkyAction(
@@ -216,24 +222,31 @@ class _NearbyScreenState extends State<NearbyScreen> {
             ),
           ],
         )
-      else if (_airports.isEmpty)
+      else if (!blocked && _airports.isEmpty)
         FEmptyResult(
           icon: PhosphorIconsFill.buildings,
           title: ft('nearby_empty', 'Yaxınlıqda liman yoxdur'),
           message: ft(
             'nearby_empty_message',
-            '400 km radiusunda liman tapılmadı.',
+            '350 km radiusunda liman tapılmadı.',
           ),
-        )
-      else
+          actions: [
+            if (!widget.picker)
+              FSecondaryButton(
+                label: ft('nearby_all_airports', 'Bütün limanlar'),
+                icon: PhosphorIconsBold.buildings,
+                onTap: () => FlightNav.section(context, FlightSection.airports),
+              ),
+          ],
+        ),
+      if (_error == null && (!blocked || _airports.isNotEmpty))
         for (var i = 0; i < _airports.length; i++) ...[
-          if (i != 0) const SizedBox(height: 8),
+          if (i != 0 || blocked) SizedBox(height: i == 0 ? 14 : 8),
           AirportRow(
             airport: _airports[i],
-            saved: _store.isSaved(_airports[i].code),
-            onStar: () => _store.toggleAirport(_airports[i].code),
+            saved: _airports[i].isFeatured,
             onTap: () => _pick(_airports[i]),
-            trailing: Column(
+            trailing: _airports[i].distanceKm == null ? null : Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [

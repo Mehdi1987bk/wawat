@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../presentation/resourses/theme_colors.dart';
+import '../flight_text.dart';
 import 'flight_tokens.dart';
 
 bool fDark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
@@ -2065,6 +2066,7 @@ class FEventRow extends StatelessWidget {
     this.time,
     this.tone = FTone.mute,
     this.last = false,
+    this.onTap,
   });
 
   final IconData icon;
@@ -2073,9 +2075,15 @@ class FEventRow extends StatelessWidget {
   final String? time;
   final FTone tone;
   final bool last;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final row = _row(context);
+    return onTap == null ? row : InkWell(onTap: onTap, child: row);
+  }
+
+  Widget _row(BuildContext context) {
     final d = fDark(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -2833,6 +2841,63 @@ class FToggleRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           FSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+/// Тишина по одному рейсу: `mute_hours` от 0 до 168 (§9.7). Ноль снимает её.
+///
+/// [hours] равен `null`, когда действует тишина, заданная раньше и не
+/// совпадающая с вариантами на экране.
+class FMuteCard extends StatelessWidget {
+  const FMuteCard({
+    super.key,
+    required this.hours,
+    required this.onChanged,
+    this.mutedUntil,
+  });
+
+  final int? hours;
+  final ValueChanged<int> onChanged;
+
+  /// Время окончания действующей тишины, если она уже есть.
+  final String? mutedUntil;
+
+  static const _choices = <int>[0, 1, 8, 24, 168];
+
+  @override
+  Widget build(BuildContext context) {
+    final until = mutedUntil;
+    return FCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FCardTitle(ft('watch_mute_title', 'Səssiz rejim')),
+          const SizedBox(height: 8),
+          FSegment(
+            index: hours == null ? -1 : _choices.indexOf(hours!),
+            items: [
+              ft('watch_mute_off', 'Yox'),
+              ft('watch_mute_1h', '1 saat'),
+              ft('watch_mute_8h', '8 saat'),
+              ft('watch_mute_24h', '24 saat'),
+              ft('watch_mute_week', '7 gün'),
+            ],
+            onChanged: (index) => onChanged(_choices[index]),
+          ),
+          const SizedBox(height: 10),
+          FInfoNote(
+            until != null
+                ? ft('watch_muted_until', 'səssizdir — {time}-dək', {
+                    'time': until,
+                  })
+                : ft(
+                    'watch_mute_note',
+                    'Seçilən müddətdə bu uçuş üzrə bildiriş gəlməyəcək.',
+                  ),
+          ),
         ],
       ),
     );

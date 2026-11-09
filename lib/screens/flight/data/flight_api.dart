@@ -29,6 +29,13 @@ class FlightApi {
 
   static final FlightThrottle _throttle = FlightThrottle();
 
+  /// Счётчик непрочитанных уведомлений приложения: `{data: {unread_count}}`.
+  Future<int> unreadNotificationCount() async {
+    final response = await _send('GET', '/notifications/unread-count');
+    final data = jMap(jMap(response.data)?['data']);
+    return jInt(data?['unread_count']) ?? 0;
+  }
+
   // ───────────────────────────── 6.1 Рейсы ─────────────────────────────
 
   /// #1 Подсказки номеров. Возвращает **только строки**: `["TK333","TK335"]`.
@@ -105,10 +112,10 @@ class FlightApi {
       }, convert: _summaries);
 
   /// #8 Статистика задержек рейса. Тело провайдера проходит как есть (§7.5).
-  Future<FlightEnvelope<FlightDelayStats>> flightDelays(String number) =>
+  Future<FlightEnvelope<FlightDelayReport>> flightDelays(String number) =>
       _get('/flights/${_seg(number)}/delays', convert: (raw) {
         final m = jMap(raw);
-        return m == null ? null : FlightDelayStats.fromJson(m);
+        return m == null ? null : FlightDelayReport.fromJson(m);
       });
 
   // ─────────────────────────── 6.2 Аэропорты ───────────────────────────
@@ -178,7 +185,7 @@ class FlightApi {
 
   /// #15 / #16 Задержки аэропорта: `date` — на момент, `from`+`to` — за окно
   /// (максимум 12 часов, формат `2026-11-01T06:00`).
-  Future<FlightEnvelope<AirportDelays>> airportDelays(
+  Future<FlightEnvelope<List<AirportDelays>>> airportDelays(
     String code, {
     String? date,
     String? from,
@@ -188,10 +195,7 @@ class FlightApi {
         if (date != null) 'date': date,
         if (from != null) 'from': from,
         if (to != null) 'to': to,
-      }, convert: (raw) {
-        final m = jMap(raw);
-        return m == null ? null : AirportDelays.fromJson(m);
-      });
+      }, convert: AirportDelays.parseAll);
 
   /// #17 Направления. `data` сразу массив — обёртку `{routes:…}` сервер снял.
   Future<FlightEnvelope<List<AirportRoute>>> airportRoutes(

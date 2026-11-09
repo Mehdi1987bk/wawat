@@ -81,8 +81,7 @@ class FlightEntryCard extends StatelessWidget {
                   Text(
                     ft(
                       'entry_message',
-                      'Uçuşu izlə, gecikməni əvvəlcədən bil, elanını uçuşa '
-                          'bağla.',
+                      'Uçuşu izlə, gecikməni əvvəlcədən bil.',
                     ),
                     style: TextStyle(
                       fontSize: 12.5,

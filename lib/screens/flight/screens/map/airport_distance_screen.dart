@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_error.dart';
+import '../../data/flight_link_store.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
 import '../../data/models/flight_stats.dart';
@@ -69,7 +70,7 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
     final to = _to;
     if (from == null || to == null) return;
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -121,6 +122,7 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('distance_title', 'Məsafə kalkulyatoru'),
       subtitle: _ready ? '$_from → $_to' : null,
       hero: Padding(
@@ -169,7 +171,7 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
       slivers: [
         FlightBody(children: _body()),
       ],
-      bottom: _distance == null
+      bottom: _distance == null || !kFlightListingLinkEnabled
           ? null
           : FSecondaryButton(
               label: ft('distance_make_listing', 'Bu marşrutla elan yarat'),

@@ -5,7 +5,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_error.dart';
-import '../../data/flight_local_store.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
 import '../../flight_routes.dart';
@@ -42,10 +41,9 @@ enum _Scope { all, saved }
 
 class _AirportListScreenState extends State<AirportListScreen> {
   static const _pageStep = 10;
-  static const _fetchLimit = 60;
+  static const _fetchLimit = 10;
 
   final _repo = FlightRepository.instance;
-  final _store = FlightLocalStore.instance;
   final _controller = TextEditingController();
 
   Timer? _debounce;
@@ -63,26 +61,19 @@ class _AirportListScreenState extends State<AirportListScreen> {
   @override
   void initState() {
     super.initState();
-    _store.addListener(_onStore);
-    _store.load();
     _load();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    _store.removeListener(_onStore);
     _controller.dispose();
     super.dispose();
   }
 
-  void _onStore() {
-    if (mounted) setState(() {});
-  }
-
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -141,6 +132,7 @@ class _AirportListScreenState extends State<AirportListScreen> {
   Widget build(BuildContext context) {
     final d = fDark(context);
     return FlightScaffold(
+      onRefresh: _load,
       title: widget.title ?? ft('airports_title', 'Hava limanları'),
       section: widget.picker ? null : FlightSection.airports,
       hero: Padding(
@@ -232,7 +224,7 @@ class _AirportListScreenState extends State<AirportListScreen> {
         ? _found
         : (_scope == _Scope.saved
             ? _all
-                .where((a) => _store.isSaved(a.code))
+                .where((a) => a.isFeatured)
                 .toList()
             : _all);
 
@@ -255,8 +247,8 @@ class _AirportListScreenState extends State<AirportListScreen> {
             title: ft('airports_saved_empty', 'Seçilmiş liman yoxdur'),
             message: ft(
               'airports_saved_empty_message',
-              'Siyahıdakı ulduza toxun — liman burada saxlanacaq. '
-                  'Yalnız bu cihazda.',
+              'Bu siyahıda seçilmiş liman yoxdur. Axtarışla tap: GYD, IST, '
+                  'DXB.',
             ),
             actions: [
               FSecondaryButton(
@@ -310,8 +302,7 @@ class _AirportListScreenState extends State<AirportListScreen> {
         if (i != 0) const SizedBox(height: 9),
         AirportRow(
           airport: shown[i],
-          saved: _store.isSaved(shown[i].code),
-          onStar: () => _store.toggleAirport(shown[i].code),
+          saved: shown[i].isFeatured,
           onTap: () => _openAirport(shown[i]),
         ),
       ],
@@ -410,7 +401,7 @@ class AirportRow extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (onStar != null) ...[
+                    if (onStar != null || saved) ...[
                       const SizedBox(width: 6),
                       InkWell(
                         onTap: onStar,

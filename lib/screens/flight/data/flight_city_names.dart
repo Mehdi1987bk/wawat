@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'flight_json.dart';
 import 'models/airport.dart';
 import 'flight_repository.dart';
 
@@ -13,15 +18,15 @@ abstract final class FlightCityNames {
   static Map<String, String> _cities = const {};
   static bool _loaded = false;
 
-  /// Каталог берётся с запасом. Если сервер такой `limit` не принимает,
-  /// остаётся список по умолчанию — экран от этого не ломается.
+  /// Каталог берётся по максимуму, который принимает сервер (`limit` до 50,
+  /// §5.2). Если запрос не прошёл, остаётся список по умолчанию.
   static Future<void> load() async {
     if (_loaded) return;
     _loaded = true;
     final repo = FlightRepository.instance;
     List<AirportSummary>? list;
     try {
-      list = (await repo.airports(limit: 200)).data;
+      list = (await repo.airports(limit: 50)).data;
     } catch (_) {
       try {
         list = (await repo.airports()).data;
@@ -64,5 +69,67 @@ abstract final class FlightCityNames {
       }
     }
     _cities = map;
+  }
+}
+
+/// Карточки аэропортов на телефоне. Экрану задержек по миру название даёт
+/// только #11, по запросу на строку (§9.2), поэтому однажды найденное хранится
+/// долго: город и координаты аэропорта не меняются.
+abstract final class FlightAirportDiskCache {
+  static const _key = 'flight_airport_summaries_v1';
+  static const _ttl = Duration(days: 30);
+
+  static Map<String, dynamic>? _rows;
+
+  static Future<Map<String, dynamic>> _all() async {
+    final loaded = _rows;
+    if (loaded != null) return loaded;
+    var rows = <String, dynamic>{};
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_key);
+      if (raw != null) rows = jMap(jsonDecode(raw)) ?? rows;
+    } catch (_) {
+      // Испорченный кэш — просто пустой кэш.
+    }
+    return _rows = rows;
+  }
+
+  static Future<AirportSummary?> read(String icao) async {
+    final row = jMap((await _all())[icao]);
+    if (row == null) return null;
+    final at = DateTime.tryParse(row['at']?.toString() ?? '');
+    if (at == null || DateTime.now().difference(at) > _ttl) return null;
+    return AirportSummary(
+      code: jString(row['code']) ?? icao,
+      iata: jString(row['iata']),
+      icao: jString(row['icao']),
+      name: jString(row['name']),
+      city: jString(row['city']),
+      country: jString(row['country']),
+      lat: jDouble(row['lat']),
+      lon: jDouble(row['lon']),
+    );
+  }
+
+  static Future<void> write(String icao, AirportSummary airport) async {
+    final rows = await _all();
+    rows[icao] = {
+      'code': airport.code,
+      'iata': airport.iata,
+      'icao': airport.icao,
+      'name': airport.name,
+      'city': airport.city,
+      'country': airport.country,
+      'lat': airport.lat,
+      'lon': airport.lon,
+      'at': DateTime.now().toIso8601String(),
+    };
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, jsonEncode(rows));
+    } catch (_) {
+      // Не сохранилось — в следующий раз спросим сервер.
+    }
   }
 }

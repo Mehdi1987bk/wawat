@@ -64,7 +64,7 @@ class _FlightCalendarScreenState extends State<FlightCalendarScreen> {
 
   Future<void> _load() async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     final first = DateTime(_month.year, _month.month, 1);
@@ -123,6 +123,7 @@ class _FlightCalendarScreenState extends State<FlightCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('calendar_title', 'Təqvim'),
       subtitle: widget.displayNumber,
       hero: Padding(

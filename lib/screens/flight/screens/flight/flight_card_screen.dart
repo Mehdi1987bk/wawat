@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../home/tabs/listings/details/listing_details_screen.dart';
+import '../../data/flight_auth.dart';
 import '../../data/flight_error.dart';
 import '../../data/flight_link_store.dart';
 import '../../data/flight_local_store.dart';
@@ -11,9 +12,11 @@ import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
 import '../../data/models/flight.dart';
 import '../../data/models/flight_enums.dart';
+import '../../data/models/flight_watch.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
+import '../../ui/flight_auto_refresh.dart';
 import '../../ui/flight_map.dart';
 import '../../ui/flight_states.dart';
 import '../../ui/flight_status_visual.dart';
@@ -61,7 +64,8 @@ class FlightCardScreen extends StatefulWidget {
   State<FlightCardScreen> createState() => _FlightCardScreenState();
 }
 
-class _FlightCardScreenState extends State<FlightCardScreen> {
+class _FlightCardScreenState extends State<FlightCardScreen>
+    with FAutoRefresh<FlightCardScreen> {
   final _repo = FlightRepository.instance;
   final _local = FlightLocalStore.instance;
   final _links = FlightLinkStore.instance;
@@ -80,11 +84,12 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
   void initState() {
     super.initState();
     _load();
+    startAutoRefresh(const Duration(seconds: 90), _autoRefreshTick);
   }
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     await _local.load();
@@ -95,7 +100,10 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
       setState(() {
         _detail = response.data;
         _saved = _local.isSavedFlight(widget.flightKey);
-        _linked = _links.forFlight(widget.flightKey);
+        // Пустой список заодно прячет все блоки про привязанное объявление.
+        _linked = kFlightListingLinkEnabled
+            ? _links.forFlight(widget.flightKey)
+            : const [];
         _loading = false;
       });
       final detail = response.data;
@@ -103,10 +111,37 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = FlightError.from(e);
+        // Неудачное обновление не стирает уже показанный рейс (§3, 429).
+        if (_detail == null || !FlightRepository.isPullRefresh) {
+          _error = FlightError.from(e);
+        }
         _loading = false;
       });
     }
+  }
+
+  /// §3: сам обновляется только рейс в воздухе и только без подписки —
+  /// о подписанном сервер пришлёт push.
+  Future<void> _autoRefreshTick() async {
+    final detail = _detail;
+    if (_loading || _error != null || detail == null) return;
+    if (!FlightStatus.isInAir(detail.summary.status)) return;
+    if (await _isWatched()) return;
+    await FlightRepository.refreshing(_load);
+  }
+
+  Future<bool> _isWatched() async {
+    if (!await FlightAuth.signedIn()) return false;
+    final key = widget.flightKey;
+    final watches = (await _repo.watches()).data ?? const <FlightWatch>[];
+    return watches.any((watch) {
+      final flight = watch.flight;
+      return flight != null &&
+          flight.number == key.number &&
+          flight.flightDate == key.flightDate &&
+          (key.departureCode == null ||
+              flight.departureCode == key.departureCode);
+    });
   }
 
   Future<void> _loadNextDate(FlightDetail detail) async {
@@ -135,6 +170,7 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
 
     if (_loading) {
       return FlightScaffold(
+        onRefresh: _load,
         title: title,
         slivers: const [
           FlightBody(children: [FCardSkeleton(rows: 5)]),
@@ -144,6 +180,7 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
 
     if (_error != null) {
       return FlightScaffold(
+        onRefresh: _load,
         title: title,
         slivers: [
           FlightBody(
@@ -174,6 +211,7 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
     if (detail == null) {
       // §4.3: `data: null` — такого рейса у провайдера нет. Это не сбой.
       return FlightScaffold(
+        onRefresh: _load,
         title: title,
         slivers: [
           FlightBody(
@@ -199,6 +237,7 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
     }
 
     return FlightScaffold(
+      onRefresh: _load,
       title: detail.displayNumber,
       actions: [
         FSkyAction(
@@ -268,10 +307,10 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
             fromWas: _was(detail.departure),
             toWas: _was(detail.arrival),
             fromMeta: canceled
-                ? ft('card_canceled_short', 'Ləğv edildi')
+                ? _canceledShort(detail)
                 : _endpointMeta(detail.departure),
             toMeta: canceled
-                ? ft('card_canceled_short', 'Ləğv edildi')
+                ? _canceledShort(detail)
                 : _endpointMeta(detail.arrival),
             duration: canceled
                 ? '—'
@@ -293,7 +332,7 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
             FLiveGrid(
               cells: [
                 FLiveCell(
-                  value: fMeters(location.altitudeM),
+                  value: fMeters(location.shownAltitudeM),
                   label: ft('card_altitude', 'Hündürlük'),
                 ),
                 FLiveCell(
@@ -323,10 +362,7 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
         : ft('card_passed_estimated', '{n}% keçib (təxmini)', {'n': '$progress'});
     final String tail;
     if (arrived) {
-      final at = _best(detail.arrival);
-      tail = at == null
-          ? ft('card_landed', 'endi')
-          : ft('card_landed_at', '{time}-da endi', {'time': at});
+      tail = _arrivalLine(detail);
     } else if (live && left != null) {
       tail = ft('card_left_minutes', '{time} qalıb', {
         'time': fMinutesLong(left),
@@ -413,7 +449,6 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
   List<Widget> _beforeDepartureBody(FlightDetail detail) {
     final departure = detail.departure;
     final visual = fStatusVisual(detail.status);
-    final minutes = _minutesToDeparture(detail);
     final notice = _departureNotice(detail);
     return [
       if (notice != null)
@@ -454,20 +489,11 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
       ...?_map(detail),
       _factsCard(detail),
       _linksCard(detail),
-      if (minutes != null && minutes > 0)
-        FPrimaryButton(
-          label: ft('card_to_departure', 'Gedişə {time}', {
-            'time': fMinutesLong(minutes),
-          }),
-          icon: PhosphorIconsBold.timer,
-          onTap: () => _openAirport(detail.departure),
-        )
-      else
-        FSecondaryButton(
-          label: ft('card_watch', 'Bu uçuş üçün xəbərdarlıq qur'),
-          icon: PhosphorIconsBold.bellRinging,
-          onTap: _openWatch,
-        ),
+      FPrimaryButton(
+        label: ft('card_watch', 'Bu uçuş üçün xəbərdarlıq qur'),
+        icon: PhosphorIconsBold.bellRinging,
+        onTap: _openWatch,
+      ),
     ];
   }
 
@@ -555,10 +581,16 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
         tone: FTone.bad,
         title: detail.statusLabel ?? visual.label,
         // Время отмены в ответе не приходит, причина тоже.
-        message: ft(
-          'card_canceled_message',
-          'Bu uçuş icra olunmayacaq.',
-        ),
+        message: detail.status == FlightStatus.canceledUncertain
+            ? ft(
+                'card_canceled_uncertain_message',
+                'Uçuş çox güman ki, ləğv olunub, amma təsdiq yoxdur. '
+                    'Məlumat yenilənməyə davam edir.',
+              )
+            : ft(
+                'card_canceled_message',
+                'Bu uçuş icra olunmayacaq.',
+              ),
       ),
       FCard(
         child: Column(
@@ -630,15 +662,8 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
         tone: FTone.bad,
         title: detail.statusLabel ?? visual.label,
         // Причину смены курса источник не даёт (§9) — пишем только факт.
-        message: city == null
-            ? ft('card_diverted_message_code', 'Təyyarə {code} limanına endi.', {
-                'code': code,
-              })
-            : ft(
-                'card_diverted_message',
-                'Təyyarə {city} ({code}) limanına endi.',
-                {'city': city, 'code': code},
-              ),
+        // «Endi» — только когда посадку подтвердил живой поток (§4.6).
+        message: _divertedMessage(detail, city, code),
       ),
       FCard(
         child: Column(
@@ -651,16 +676,11 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
               value: city == null ? code : '$code — $city',
               valueColor: FT.bad(d),
             ),
-            FRow(ft('card_landing_time', 'Enmə saatı'), value: landed),
+            if (detail.summary.arrivalConfirmed)
+              FRow(ft('card_landing_time', 'Enmə saatı'), value: landed),
             FRow(
               ft('card_landing_confirmed', 'Enmə təsdiqi'),
-              valueWidget: FBadge(
-                detail.summary.arrivalConfirmed
-                    ? ft('card_confirmed', 'TƏSDİQLƏNDİ')
-                    : ft('card_awaiting', 'GÖZLƏNİLİR'),
-                tone: detail.summary.arrivalConfirmed ? FTone.ok : FTone.mute,
-                fontSize: 9,
-              ),
+              value: _arrivalLine(detail),
               last: true,
             ),
           ],
@@ -745,8 +765,6 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
             ft('card_vsi', 'Şaquli sürət'),
             value: _vsi(location.vsiFpm),
           ),
-          // Эшелон — из давления, а высота в метрах — из `altitude_m`: одно
-          // и то же число двумя способами на одном экране не показывается.
           FRow(
             ft('card_level', 'Eşelon'),
             value: location.pressureAltitudeFt == null
@@ -755,9 +773,9 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
           ),
           FRow(
             ft('card_pressure', 'Təzyiq'),
-            value: location.pressureHpa == null
+            value: location.shownPressureHpa == null
                 ? null
-                : '${location.pressureHpa!.round()} ${ft('unit_hpa', 'hPa')}',
+                : '${location.shownPressureHpa!.round()} ${ft('unit_hpa', 'hPa')}',
           ),
           FRow(
             ft('card_coordinates', 'Koordinat'),
@@ -806,14 +824,12 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
               value: _timePair(arrival),
             ),
             FRow(
+              ft('card_departure_confirmed', 'Gediş təsdiqi'),
+              value: _departureLine(detail),
+            ),
+            FRow(
               ft('card_landing_confirmed', 'Enmə təsdiqi'),
-              valueWidget: FBadge(
-                detail.summary.arrivalConfirmed
-                    ? ft('card_confirmed', 'TƏSDİQLƏNDİ')
-                    : ft('card_awaiting', 'GÖZLƏNİLİR'),
-                tone: detail.summary.arrivalConfirmed ? FTone.ok : FTone.mute,
-                fontSize: 9,
-              ),
+              value: _arrivalLine(detail),
               last: true,
             ),
           ],
@@ -990,6 +1006,8 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
               FlightDelaysScreen(
                 number: detail.number,
                 displayNumber: detail.displayNumber,
+                departureHourUtc: detail.departure.scheduled?.utc?.hour,
+                arrivalHourUtc: detail.arrival.scheduled?.utc?.hour,
               ),
             ),
           ),
@@ -1016,11 +1034,18 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
     final plane = live
         ? LatLng(location.lat!, location.lon!)
         : (done.isEmpty ? null : done.last);
+    // Как на радаре: с живой позицией линия — настоящий `track[]`.
+    final flown = live && detail.track.length > 1
+        ? [
+            for (final p in detail.track)
+              if (p.hasPosition) LatLng(p.lat!, p.lon!),
+          ]
+        : done;
 
     return [
       FMapFrame(
         map: FFlightMap(
-          routes: [FMapRoute(all: arc, done: done)],
+          routes: [FMapRoute(all: arc, done: flown)],
           airports: [
             FMapAirport(
               point: LatLng(from.lat!, from.lon!),
@@ -1095,6 +1120,75 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
   /// Самое достоверное время конца рейса: полоса → уточнение → прогноз →
   /// расписание (§7.2). Строка местного времени показывается как есть.
   String? _best(FlightEndpoint endpoint) => endpoint.best?.local?.clock;
+
+  /// Подтверждение посадки (§4.6): «endi» — только при `arrival_confirmed`.
+  /// Прошедшее время без подтверждения — не посадка и не задержка.
+  String _arrivalLine(FlightDetail detail) {
+    final at = _best(detail.arrival);
+    if (detail.summary.arrivalConfirmed) {
+      return at == null
+          ? ft('card_landed', 'endi')
+          : ft('card_landed_at', '{time}-da endi', {'time': at});
+    }
+    if (at == null) return ft('card_awaiting_confirmation', 'təsdiq yoxdur');
+    return detail.arrivalOverdue(DateTime.now())
+        ? ft('card_arrival_overdue_at', '{time}-da enməli idi · təsdiq yoxdur', {
+            'time': at,
+          })
+        : ft('card_arrival_expected_at', 'Gəliş {time}-da gözlənilir', {
+            'time': at,
+          });
+  }
+
+  /// То же правило для вылета с `departure_confirmed`.
+  String _departureLine(FlightDetail detail) {
+    final at = _best(detail.departure);
+    if (detail.summary.departureConfirmed) {
+      return at == null
+          ? ft('card_departed', 'uçdu')
+          : ft('card_departed_at', '{time}-da uçdu', {'time': at});
+    }
+    if (at == null) return ft('card_awaiting_confirmation', 'təsdiq yoxdur');
+    return detail.departureOverdue(DateTime.now())
+        ? ft('card_departure_overdue_at', '{time}-da uçmalı idi · təsdiq yoxdur', {
+            'time': at,
+          })
+        : ft('card_departure_expected_at', 'Gediş {time}-da gözlənilir', {
+            'time': at,
+          });
+  }
+
+  String _divertedMessage(FlightDetail detail, String? city, String code) {
+    if (detail.summary.arrivalConfirmed) {
+      return city == null
+          ? ft('card_diverted_message_code', 'Təyyarə {code} limanına endi.', {
+              'code': code,
+            })
+          : ft(
+              'card_diverted_message',
+              'Təyyarə {city} ({code}) limanına endi.',
+              {'city': city, 'code': code},
+            );
+    }
+    return city == null
+        ? ft(
+            'card_diverted_heading_code',
+            'Təyyarə {code} limanına yönləndirildi.',
+            {'code': code},
+          )
+        : ft(
+            'card_diverted_heading',
+            'Təyyarə {city} ({code}) limanına yönləndirildi.',
+            {'city': city, 'code': code},
+          );
+  }
+
+  /// `canceled_uncertain` — «вероятно отменён», а не свершившийся факт.
+  String _canceledShort(FlightDetail detail) =>
+      detail.status == FlightStatus.canceledUncertain
+          ? (detail.statusLabel ??
+              ft('status_canceled_uncertain', 'Ləğv ehtimalı'))
+          : ft('card_canceled_short', 'Ləğv edildi');
 
   /// Прежнее время — только когда показано не расписание и время другое.
   String? _was(FlightEndpoint endpoint) {
@@ -1191,6 +1285,7 @@ class _FlightCardScreenState extends State<FlightCardScreen> {
   /// `DepartureNotPassed`. Поэтому у улетевшего рейса этой кнопки нет, хотя
   /// в прототипе она нарисована и на живом рейсе.
   bool _canAttachListing(FlightDetail detail) {
+    if (!kFlightListingLinkEnabled) return false;
     if (detail.summary.isCanceled) return false;
     final minutes = _minutesToDeparture(detail);
     return minutes != null && minutes > 0;

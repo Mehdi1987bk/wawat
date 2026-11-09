@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_error.dart';
+import '../../data/flight_json.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
 import '../../data/models/flight_stats.dart';
@@ -17,9 +18,8 @@ import '../../ui/flight_widgets.dart';
 /// `airport/solar` — солнце и девять точек дня.
 ///
 /// Ответ идёт от провайдера как есть, поля остаются в camelCase
-/// (`sunElevation`, `sunAzimuth`, `dayTime`). Бейдж «GECƏ» и «до рассвета
-/// столько-то» в ответе отсутствуют — считаются здесь по высоте солнца и
-/// времени восхода.
+/// (`sunElevation`, `sunAzimuth`, `dayTime`). Бейдж «GECƏ» берётся из
+/// `dayTime`, а «до рассвета столько-то» считается здесь по времени восхода.
 class AirportSolarScreen extends StatefulWidget {
   const AirportSolarScreen({super.key, this.airport, this.code});
 
@@ -48,7 +48,7 @@ class _AirportSolarScreenState extends State<AirportSolarScreen> {
   Future<void> _load() async {
     if (_code.isEmpty) return;
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -70,14 +70,13 @@ class _AirportSolarScreenState extends State<AirportSolarScreen> {
   /// Местное время лимана считает сервер — от него и отсчитываем «сколько
   /// осталось до восхода».
   DateTime get _localNow {
-    final raw = widget.airport?.localTime;
-    final parsed = raw == null ? null : DateTime.tryParse(raw);
-    return parsed ?? DateTime.now();
+    return jLocalWallClock(widget.airport?.localTime) ?? DateTime.now();
   }
 
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('solar_title', '{code} · Günəş', {'code': _code}),
       hero: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
@@ -156,7 +155,9 @@ class _AirportSolarScreenState extends State<AirportSolarScreen> {
     }
     final value = elevation.toStringAsFixed(1).replaceAll('.', ',');
     return elevation < 0
-        ? ft('solar_below', 'Günəş {deg}° üfüqdən aşağı', {'deg': value})
+        ? ft('solar_below', 'Günəş {deg}° üfüqdən aşağı', {
+            'deg': value.replaceFirst('-', ''),
+          })
         : ft('solar_above', 'Günəş {deg}° üfüqdən yuxarı', {
             'deg': value.replaceFirst('-', ''),
           });

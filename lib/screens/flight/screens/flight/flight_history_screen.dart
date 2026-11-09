@@ -66,9 +66,12 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
       _errors[index] = null;
     });
     final today = DateTime.now();
-    // Окно в 14 дней — предел эндпоинта: больше сервер всё равно подрежет.
-    final from = index == 0 ? today.subtract(const Duration(days: 13)) : today;
-    final to = index == 0 ? today : today.add(const Duration(days: 13));
+    // §9.4: по умолчанию последние 7 дней; будущее — с завтра и не дальше
+    // 14 дней (предел эндпоинта). Фактическое окно приходит в `meta`.
+    final from = index == 0
+        ? today.subtract(const Duration(days: 6))
+        : today.add(const Duration(days: 1));
+    final to = index == 0 ? today : today.add(const Duration(days: 14));
     try {
       final result = await _repo.flightHistory(
         widget.number,
@@ -112,6 +115,7 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
     final list = _flights[_index] ?? const <FlightSummary>[];
     final window = _windows[_index];
     return FlightScaffold(
+      onRefresh: () => _load(_index, force: true),
       title: ft('history_title', 'Son uçuşlar'),
       subtitle: widget.displayNumber,
       hero: Padding(
@@ -188,7 +192,7 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
                 )
               : ft(
                   'history_empty_message',
-                  'Bu nömrə son iki həftədə uçmayıb.',
+                  'Bu nömrə son 7 gündə uçmayıb.',
                 ),
         ),
       ];

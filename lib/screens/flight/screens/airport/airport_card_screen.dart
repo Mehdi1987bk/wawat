@@ -55,7 +55,7 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     await _local.load();
@@ -83,6 +83,7 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
         ? widget.code
         : '${airport.summary.code} · ${airport.name ?? ''}'.trim();
     return FlightScaffold(
+      onRefresh: _load,
       title: title,
       actions: [
         FSkyAction(
@@ -340,34 +341,34 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
               mono: true,
             ),
           if (summary.city != null)
-            FRow(ft('airport_city', 'Şəhər'), value: summary.city),
+            FRow(
+              ft('airport_city', 'Şəhər'),
+              value: summary.city,
+              last: country == null &&
+                  airport.continent == null &&
+                  airport.elevationM == null,
+            ),
           if (country != null)
             FRow(
               ft('airport_country', 'Ölkə'),
               value: countryCode == null
                   ? country
                   : '${fFlag(countryCode)} $country ($countryCode)',
+              last: airport.continent == null && airport.elevationM == null,
             ),
           if (airport.continent != null)
             FRow(
               ft('airport_continent', 'Kontinent'),
               value: _continent(airport.continent!),
+              last: airport.elevationM == null,
             ),
           if (airport.elevationM != null)
             FRow(
               ft('airport_elevation', 'Hündürlük'),
               value: '${fMeters(airport.elevationM)} · '
                   '${fNum(airport.elevationFt ?? 0)} ${ft('unit_ft', 'ft')}',
+              last: true,
             ),
-          FRow(
-            ft('airport_listings', 'Wawatair elanları'),
-            value: airport.listingsCount == null
-                ? '—'
-                : ft('airport_listings_count', '{n} aktiv', {
-                    'n': '${airport.listingsCount}',
-                  }),
-            last: true,
-          ),
         ],
       ),
     );

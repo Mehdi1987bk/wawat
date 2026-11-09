@@ -3,7 +3,9 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_city_names.dart';
+import '../../data/flight_envelope.dart';
 import '../../data/flight_error.dart';
+import '../../data/flight_json.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
 import '../../data/models/flight.dart';
@@ -12,6 +14,7 @@ import '../../data/models/flight_stats.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
+import '../../ui/flight_auto_refresh.dart';
 import '../../ui/flight_states.dart';
 import '../../ui/flight_status_visual.dart';
 import '../../ui/flight_tokens.dart';
@@ -52,7 +55,8 @@ class AirportBoardScreen extends StatefulWidget {
   State<AirportBoardScreen> createState() => _AirportBoardScreenState();
 }
 
-class _AirportBoardScreenState extends State<AirportBoardScreen> {
+class _AirportBoardScreenState extends State<AirportBoardScreen>
+    with FAutoRefresh<AirportBoardScreen> {
   final _repo = FlightRepository.instance;
 
   late bool _arrivals = widget.arrivals;
@@ -63,6 +67,7 @@ class _AirportBoardScreenState extends State<AirportBoardScreen> {
   Airport? _airport;
   FlightError? _error;
   String? _stale;
+  FlightMeta? _meta;
   bool _loading = true;
 
   @override
@@ -70,19 +75,20 @@ class _AirportBoardScreenState extends State<AirportBoardScreen> {
     super.initState();
     _airport = widget.airport;
     _load();
+    // Тик идёт через «обновление жестом»: без скелетона и без потери табло.
+    startAutoRefresh(
+      const Duration(seconds: 60),
+      () => FlightRepository.refreshing(_load),
+    );
   }
 
-  /// Местное время лимана считает сервер (`local_time`) — на телефоне своя
-  /// зона, и окно «следующие два часа» по ней уехало бы.
-  DateTime get _localNow {
-    final raw = _airport?.localTime;
-    final parsed = raw == null ? null : DateTime.tryParse(raw);
-    return parsed ?? DateTime.now();
-  }
+  /// Смещение лимана даёт сервер (`local_time`) — на телефоне своя зона, и
+  /// окно «следующие два часа» по ней уехало бы.
+  DateTime get _localNow => jLocalNow(_airport?.localTime) ?? DateTime.now();
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     await FlightCityNames.load();
@@ -114,13 +120,17 @@ class _AirportBoardScreenState extends State<AirportBoardScreen> {
       setState(() {
         _flights = _sorted(result.data ?? const []);
         _stale = fStaleLineText(result.meta, place: widget.code);
+        _meta = result.meta;
         _feeds = feeds;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = FlightError.from(e);
+        // Неудачное обновление не стирает уже показанное табло (§3, 429).
+        if (_flights.isEmpty || !FlightRepository.isPullRefresh) {
+          _error = FlightError.from(e);
+        }
         _loading = false;
       });
     }
@@ -142,14 +152,19 @@ class _AirportBoardScreenState extends State<AirportBoardScreen> {
     return (fApiLocalWindow(from), fApiLocalWindow(to));
   }
 
+  /// По `*_at` — лучшему известному времени в UTC. Часы с табло для этого не
+  /// годятся: окно бывает через полночь, и 00:10 встало бы раньше 23:50.
   List<FlightSummary> _sorted(List<FlightSummary> all) {
     final list = [...all];
-    list.sort((a, b) => _actualMinutes(a).compareTo(_actualMinutes(b)));
+    list.sort((a, b) {
+      final x = _arrivals ? a.arrivalAt : a.departureAt;
+      final y = _arrivals ? b.arrivalAt : b.departureAt;
+      if (x == null) return y == null ? 0 : 1;
+      if (y == null) return -1;
+      return x.compareTo(y);
+    });
     return list;
   }
-
-  int _actualMinutes(FlightSummary flight) =>
-      fClockMinutes(_actualClock(flight));
 
   String? _scheduledClock(FlightSummary flight) =>
       _arrivals ? flight.arrivalLocal?.clock : flight.departureLocal?.clock;
@@ -163,6 +178,7 @@ class _AirportBoardScreenState extends State<AirportBoardScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('board_title', '{code} · Lövhə', {'code': widget.code}),
       actions: [
         FSkyAction(icon: PhosphorIconsBold.funnel, onTap: _openFilter),
@@ -251,7 +267,17 @@ class _AirportBoardScreenState extends State<AirportBoardScreen> {
     );
   }
 
+  String _hhmm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
   String _windowLabel() {
+    // Окно, которое сервер применил на самом деле: выбранное в фильтре он
+    // может подрезать, а без фильтра выбирает сам.
+    final shownFrom = jLocalWallClock(_meta?.from);
+    final shownTo = jLocalWallClock(_meta?.to);
+    if (shownFrom != null && shownTo != null) {
+      return '${_hhmm(shownFrom)} → ${_hhmm(shownTo)}';
+    }
     final hours = _filter.hours;
     if (hours != null) {
       return ft('board_window_hours', 'Növbəti {n} saat', {'n': '$hours'});
@@ -400,6 +426,18 @@ class _AirportBoardScreenState extends State<AirportBoardScreen> {
                       ),
                     ),
                   ),
+                if (_unconfirmedLanding(flight))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      ft('board_unconfirmed', 'Enməli idi — təsdiq yoxdur'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: FT.warn(d),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -429,6 +467,17 @@ class _AirportBoardScreenState extends State<AirportBoardScreen> {
         ],
       ),
     );
+  }
+
+  /// §4.6: время прилёта прошло, а подтверждения нет — это «должен был
+  /// приземлиться», а не «приземлился».
+  bool _unconfirmedLanding(FlightSummary flight) {
+    final arrival = flight.arrivalAt;
+    return _arrivals &&
+        arrival != null &&
+        !flight.arrivalConfirmed &&
+        !FlightStatus.isCanceled(flight.status) &&
+        arrival.isBefore(DateTime.now().toUtc());
   }
 
   void _open(FlightSummary flight) {

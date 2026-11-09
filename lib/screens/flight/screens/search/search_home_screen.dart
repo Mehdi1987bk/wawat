@@ -78,6 +78,9 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
   bool _signedIn = false;
   bool _opening = false;
 
+  /// Дата, на которую открывается найденный номер (§9.3: номер → дата → #3).
+  DateTime _date = DateTime.now();
+
   @override
   void initState() {
     super.initState();
@@ -265,19 +268,30 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
             ),
             const SizedBox(height: 12),
             if (_hasQuery)
-              Text(
-                _searching
-                    ? ft('search_running', 'Axtarılır…')
-                    : ft(
-                        'search_found',
-                        '{cats} kateqoriyada {n} nəticə',
-                        {'cats': '$_categories', 'n': '$_total'},
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _searching
+                          ? ft('search_running', 'Axtarılır…')
+                          : ft(
+                              'search_found',
+                              '{cats} kateqoriyada {n} nəticə',
+                              {'cats': '$_categories', 'n': '$_total'},
+                            ),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: FT.onHero(.78),
                       ),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: FT.onHero(.78),
-                ),
+                    ),
+                  ),
+                  _mode(
+                    icon: PhosphorIconsFill.calendarDots,
+                    label: fDateShort(_date),
+                    onTap: _pickDate,
+                  ),
+                ],
               )
             else
               _modes(),
@@ -326,8 +340,10 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
           _mode(
             icon: PhosphorIconsFill.path,
             label: ft('search_mode_route', 'Marşrut'),
-            onTap: () =>
-                FlightNav.push(context, const WatchRouteNewScreen()),
+            onTap: () => FlightNav.push(
+              context,
+              const WatchRouteNewScreen(openCard: true),
+            ),
           ),
         ],
       ),
@@ -712,7 +728,7 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
   Future<void> _openNumber(String number) async {
     if (_opening) return;
     setState(() => _opening = true);
-    final date = fApiDate(DateTime.now());
+    final date = fApiDate(_date);
     try {
       final result = await _repo.flights(number, date);
       if (!mounted) return;
@@ -783,6 +799,18 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
     } finally {
       if (mounted) setState(() => _opening = false);
     }
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: now.subtract(const Duration(days: 14)),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (!mounted || picked == null) return;
+    setState(() => _date = picked);
   }
 
   /// `null` — второй запрос не прошёл: тогда утверждать, что номера не

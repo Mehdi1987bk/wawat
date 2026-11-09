@@ -54,7 +54,7 @@ class _AirportRunwaysScreenState extends State<AirportRunwaysScreen> {
   Future<void> _load() async {
     if (_code.isEmpty) return;
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -76,6 +76,7 @@ class _AirportRunwaysScreenState extends State<AirportRunwaysScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('runways_title', '{code} · Zolaqlar', {'code': _code}),
       hero: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),

@@ -96,10 +96,22 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
           ],
         ),
       ),
+      stale: _refreshedLine(),
       slivers: [
         FlightBody(children: _body(context)),
       ],
     );
+  }
+
+  /// §9.4: полоска — время `refreshed_at`, в часовом поясе телефона.
+  String? _refreshedLine() {
+    final at = _detail.refreshedAt?.toLocal();
+    if (at == null) return null;
+    final clock = '${at.hour.toString().padLeft(2, '0')}:'
+        '${at.minute.toString().padLeft(2, '0')}';
+    return ft('details_refreshed', 'Məlumat {time} vəziyyətinə görədir', {
+      'time': clock,
+    });
   }
 
   List<Widget> _body(BuildContext context) {
@@ -188,6 +200,14 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
                 ft('details_belt', 'Baqaj lenti'),
                 value: endpoint.baggageBelt,
               ),
+            FRow(
+              ft('details_delay', 'Gecikmə'),
+              value: endpoint.delayMinutes == null
+                  ? null
+                  : ft('details_delay_value', '{n} dəq', {
+                      'n': '${endpoint.delayMinutes}',
+                    }),
+            ),
             FRow(
               ft('details_runway_row', 'Uçuş-enmə zolağı'),
               value: endpoint.runway,

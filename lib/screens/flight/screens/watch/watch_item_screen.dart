@@ -43,6 +43,9 @@ class _WatchItemScreenState extends State<WatchItemScreen> {
         : widget.watch.events),
   };
 
+  /// Выбор человека. `null` — не трогал, текущая тишина сохраняется.
+  int? _muteChoice;
+
   bool _saving = false;
   bool _stopping = false;
 
@@ -143,6 +146,13 @@ class _WatchItemScreenState extends State<WatchItemScreen> {
                 ],
               ),
             ),
+            FMuteCard(
+              hours: _muteChoice ?? (muted ? null : 0),
+              mutedUntil: muted && _muteChoice == null
+                  ? fClock(widget.watch.mutedUntil)
+                  : null,
+              onChanged: (hours) => setState(() => _muteChoice = hours),
+            ),
             FPrimaryButton(
               label: ft('save', 'Yadda saxla'),
               icon: PhosphorIconsBold.check,
@@ -191,14 +201,16 @@ class _WatchItemScreenState extends State<WatchItemScreen> {
     );
   }
 
-  /// Остаток тишины в часах — его нужно переслать, иначе сервер снимет
-  /// «не беспокоить». Ноль не годится: диапазон начинается с `0`, но нулём
-  /// тишина как раз и снимается, поэтому меньше часа округляем вверх.
-  int? get _muteHours {
+  /// Тишина для отправки: выбор человека, иначе остаток текущей — его нужно
+  /// переслать, иначе сервер снимет «не беспокоить». Нулём тишина как раз
+  /// снимается, поэтому меньше часа округляем вверх.
+  int get _muteHours {
+    final chosen = _muteChoice;
+    if (chosen != null) return chosen;
     final until = widget.watch.mutedUntil;
-    if (until == null) return null;
+    if (until == null) return 0;
     final left = until.difference(DateTime.now().toUtc());
-    if (left.isNegative) return null;
+    if (left.isNegative) return 0;
     final hours = (left.inMinutes / 60).ceil();
     return hours.clamp(1, 168);
   }

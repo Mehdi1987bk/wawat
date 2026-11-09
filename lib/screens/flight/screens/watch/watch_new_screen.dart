@@ -48,6 +48,7 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
 
   late DateTime _date;
   final Set<String> _events = {...WatchEvent.defaults};
+  int _muteHours = 0;
 
   List<FlightSummary> _legs = const [];
   FlightSummary? _leg;
@@ -58,6 +59,9 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
   bool _saving = false;
   bool _asked = false;
   bool _signedIn = true;
+
+  /// Номер последнего запроса плеч: ответ на устаревший ввод отбрасывается.
+  int _lookupId = 0;
 
   @override
   void initState() {
@@ -97,11 +101,21 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
     );
   }
 
+  /// Рейс выбран заранее — с карточки или из подписки — и человек не менял
+  /// ни номер, ни дату: тройка известна, запрашивать плечи необязательно.
+  bool get _incomingKeyStillValid {
+    final key = widget.flightKey;
+    return key?.departureCode != null &&
+        key!.number.replaceAll(' ', '').toUpperCase() == _compactNumber &&
+        key.flightDate == fApiDate(_date);
+  }
+
   /// Плечи этого номера на выбранную дату. Запрос делается по явному
   /// действию — ввод номера по буквам сюда не ходит (§4.4).
   Future<void> _lookup() async {
     final number = _compactNumber;
     if (number.length < 3) return;
+    final id = ++_lookupId;
     setState(() {
       _looking = true;
       _asked = true;
@@ -109,16 +123,17 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
     });
     try {
       final result = await _repo.flights(number, fApiDate(_date));
-      if (!mounted) return;
+      if (!mounted || id != _lookupId) return;
       final legs = result.data ?? const <FlightSummary>[];
       setState(() {
         _legs = legs;
         _leg = _pickDefault(legs);
-        _departureCode = _leg?.departureCode ?? _departureCode;
+        _departureCode = _leg?.departureCode ??
+            (_incomingKeyStillValid ? widget.flightKey?.departureCode : null);
         _looking = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || id != _lookupId) return;
       setState(() {
         _error = FlightError.from(e);
         _legs = const [];
@@ -169,9 +184,18 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
               hint: ft('watch_number_hint', 'J2 78'),
               uppercase: true,
               onSubmitted: (_) => _lookup(),
+              // Плечо относится к прежнему номеру: с ним подписка ушла бы на
+              // чужой рейс.
               onChanged: (_) => setState(() {
+                _lookupId++;
                 _legs = const [];
                 _leg = null;
+                _departureCode = _incomingKeyStillValid
+                    ? widget.flightKey?.departureCode
+                    : null;
+                _asked = false;
+                _looking = false;
+                _error = null;
               }),
             ),
             const SizedBox(height: 10),
@@ -264,11 +288,15 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
           ],
         ),
       ),
+      FMuteCard(
+        hours: _muteHours,
+        onChanged: (hours) => setState(() => _muteHours = hours),
+      ),
       FPrimaryButton(
         label: ft('watch_save', 'İzləməyə al'),
         icon: PhosphorIconsBold.check,
         loading: _saving,
-        onTap: _key == null ? null : _save,
+        onTap: _key == null || _looking ? null : _save,
       ),
       if (!_signedIn)
         FGhostButton(
@@ -377,17 +405,28 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
   }
 
   Future<void> _save() async {
-    final key = _key;
-    if (key == null) return;
+    if (_key == null) return;
     if (_events.isEmpty) {
       // Пустой массив сервер отклоняет (`min:1`) — объясняем это заранее.
       fToast(context, ft('watch_need_event', 'Ən azı bir hadisə seç'));
       return;
     }
-    if (_legs.length > 1 && _leg == null) {
-      fToast(context, ft('watch_need_leg', 'Hansı ayağı izlədiyini seç'));
-      return;
+    // Без `departure_code` сервер возьмёт первое плечо дня: сначала #3.
+    if (_leg == null && !_incomingKeyStillValid) {
+      if (!_asked) await _lookup();
+      if (!mounted || _error != null) return;
+      if (_leg == null) {
+        fToast(
+          context,
+          _legs.length > 1
+              ? ft('watch_need_leg', 'Hansı ayağı izlədiyini seç')
+              : ft('watch_no_flight', 'Bu tarixdə uçuş yoxdur'),
+        );
+        return;
+      }
     }
+    final key = _key;
+    if (key == null) return;
     if (!await FlightAuth.signedIn()) {
       if (!mounted) return;
       FlightAuth.present(context, onDone: () {
@@ -398,7 +437,11 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
     }
     setState(() => _saving = true);
     try {
-      await _repo.watch(key, events: _events.toList());
+      await _repo.watch(
+        key,
+        events: _events.toList(),
+        muteHours: _muteHours,
+      );
       if (!mounted) return;
       setState(() => _saving = false);
       fToast(context, ft('watch_saved', 'İzləməyə alındı'));
@@ -413,7 +456,9 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
       }
       fToast(
         context,
-        error.display(ft('watch_save_failed', 'İzləmə qurulmadı')),
+        error.isNotFound
+            ? ft('watch_not_found', 'Bu uçuş tapılmadı')
+            : error.display(ft('watch_save_failed', 'İzləmə qurulmadı')),
       );
     }
   }

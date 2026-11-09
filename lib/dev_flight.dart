@@ -519,8 +519,9 @@ Map<String, dynamic> _detail() => {
       'track': [
         for (var i = 0; i < 12; i++)
           {
-            'lat': 40.4675 + (41.2753 - 40.4675) * i / 11,
-            'lon': 50.0467 + (28.7519 - 50.0467) * i / 11,
+            // Пройденный путь кончается там, где сейчас самолёт (`location`).
+            'lat': 40.4675 + (41.0214 - 40.4675) * i / 11,
+            'lon': 50.0467 + (32.8870 - 50.0467) * i / 11,
             'altitude_m': i < 2 ? 1500 * (i + 1) : 11277,
             'ground_speed_kmh': i < 2 ? 420 : 842,
             'true_track': 287.5,
@@ -614,7 +615,7 @@ Map<String, dynamic> _airportFull(String code) {
       'continent': 'Asia',
       'local_code': null,
       'elevation_m': 3,
-      'local_time': DateTime.now().toIso8601String(),
+      'local_time': _airportNow(),
       'urls': {
         'website': site,
         'wikipedia': 'https://en.wikipedia.org/wiki/${a['name']}_Airport',
@@ -664,6 +665,112 @@ Map<String, dynamic> _delaySide({
       'numCancelled': cancelled,
       if (median != null) 'medianDelay': median,
       if (index != null) 'delayIndex': index,
+    };
+
+Map<String, dynamic> _solarStamp(String clock) => {
+      'utc': '2026-11-09 ${clock}Z',
+      'local': '2026-11-09 $clock+04:00',
+    };
+
+/// Как в живом ответе: настенные часы Баку со смещением.
+String _airportNow() {
+  final at = DateTime.now().toUtc().add(const Duration(hours: 4));
+  return '${at.toIso8601String().substring(0, 19)}+04:00';
+}
+
+Map<String, dynamic> _stamp(DateTime utc) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  String date(DateTime d) => '${d.year}-${two(d.month)}-${two(d.day)}';
+  String clock(DateTime d) => '${two(d.hour)}:${two(d.minute)}';
+  final local = utc.add(const Duration(hours: 4));
+  return {
+    'utc': '${date(utc)} ${clock(utc)}Z',
+    'local': '${date(local)} ${clock(local)}+04:00',
+  };
+}
+
+/// Снимок §6.10: окно в два часа, заканчивается в [endUtc].
+Map<String, dynamic> _snapshot(DateTime endUtc, int step) {
+  final wave = [4, 9, 14, 22, 31, 38, 27, 12, 6, -3, -8, 2];
+  final minutes = wave[step % wave.length];
+  final sign = minutes < 0 ? '-' : '';
+  final span = '${sign}00:${minutes.abs().toString().padLeft(2, '0')}:00';
+  return {
+    'airportIcao': 'UBBB',
+    'from': _stamp(endUtc.subtract(const Duration(hours: 2))),
+    'to': _stamp(endUtc),
+    'departuresDelayInformation': _delaySide(
+      total: 18 + step % 5,
+      qualified: 15 + step % 5,
+      cancelled: step % 7 == 0 ? 1 : 0,
+      median: span,
+      index: (minutes.clamp(0, 40)) / 8,
+    ),
+    'arrivalsDelayInformation': _delaySide(
+      total: 21,
+      qualified: step.isEven ? 9 : 0,
+      cancelled: 0,
+      median: step.isEven ? span : null,
+      index: step.isEven ? 1.2 : null,
+    ),
+  };
+}
+
+/// Как отвечает #14: без окна — объект, с окном — массив с шагом 15 минут.
+Object _airportDelaysData(Map<String, dynamic> q) {
+  final now = DateTime.now().toUtc();
+  if (q['from'] == null || q['to'] == null) return _snapshot(now, 3);
+  // Окно приходит местным временем Баку.
+  final from = DateTime.parse('${q['from']}Z').subtract(const Duration(hours: 4));
+  final to = DateTime.parse('${q['to']}Z').subtract(const Duration(hours: 4));
+  final count = to.difference(from).inMinutes ~/ 15 + 1;
+  return [
+    for (var i = 0; i < count; i++)
+      _snapshot(from.add(Duration(minutes: 15 * i)), i),
+  ];
+}
+
+Map<String, dynamic> _flightDelaySide(String icao, int hour, String median) => {
+      'airportIcao': icao,
+      'class': 'FlightAndHour',
+      'scheduledHourUtc': hour,
+      'medianDelay': median,
+      'delayPercentiles': [
+        for (final (p, d) in const [
+          (5, '00:02:00'),
+          (25, '00:08:00'),
+          (50, '00:14:00'),
+          (75, '00:29:00'),
+          (90, '01:05:00'),
+          (95, '01:32:00'),
+        ])
+          {'percentile': p, 'delay': d},
+      ],
+      'numConsideredFlights': 87,
+      'numFlightsDelayedBrackets': [
+        {'delayedTo': '-00:15:00', 'num': 4, 'percentage': 0.046},
+        {
+          'delayedFrom': '-00:15:00',
+          'delayedTo': '00:15:00',
+          'num': 44,
+          'percentage': 0.5057,
+        },
+        {
+          'delayedFrom': '00:15:00',
+          'delayedTo': '00:30:00',
+          'num': 21,
+          'percentage': 0.2414,
+        },
+        {
+          'delayedFrom': '00:30:00',
+          'delayedTo': '01:00:00',
+          'num': 12,
+          'percentage': 0.1379,
+        },
+        {'delayedFrom': '01:00:00', 'num': 6, 'percentage': 0.069},
+      ],
+      'fromUtc': '2026-08-07 17:25',
+      'toUtc': '2026-11-05 17:25',
     };
 
 final _aircraft = <String, dynamic>{
@@ -807,20 +914,9 @@ class _FakeFlightServer implements HttpClientAdapter {
         if (s.length == 3 && s[2] == 'delays') {
           return {
             'data': {
-              'medianDelay': '0:14',
-              'delayPercentiles': [
-                {'percentile': 50, 'delay': '0:14'},
-                {'percentile': 80, 'delay': '0:41'},
-                {'percentile': 90, 'delay': '1:05'},
-              ],
-              'numFlightsDelayedBrackets': [
-                {'from': '0:00', 'to': '0:15', 'numFlights': 48},
-                {'from': '0:15', 'to': '0:30', 'numFlights': 21},
-                {'from': '0:30', 'to': '1:00', 'numFlights': 12},
-                {'from': '1:00', 'numFlights': 6},
-              ],
-              'numConsideredFlights': 87,
-              'class': 'Good',
+              'number': 'J2 78',
+              'origins': [_flightDelaySide('UBBB', 9, '00:14:00')],
+              'destinations': [_flightDelaySide('LTFM', 12, '-00:06:00')],
             },
           };
         }
@@ -994,15 +1090,8 @@ class _FakeFlightServer implements HttpClientAdapter {
               };
             case 'delays':
               return {
-                'data': {
-                  'airportIcao': 'UBBB',
-                  'departuresDelayInformation': _delaySide(
-                      total: 38,
-                      qualified: 0,
-                      cancelled: 0), // Баку: измерений нет
-                  'arrivalsDelayInformation':
-                      _delaySide(total: 41, qualified: 0, cancelled: 0),
-                },
+                'data': _airportDelaysData(q),
+                'meta': {'from': q['from'], 'to': q['to'], 'cached': false},
               };
             case 'routes':
               return {
@@ -1055,20 +1144,18 @@ class _FakeFlightServer implements HttpClientAdapter {
             case 'solar':
               return {
                 'data': {
-                  'sunElevation': 34.2,
-                  'sunAzimuth': 198.7,
-                  'dayTime': [
-                    {'from': '07:12', 'to': '18:04'},
-                  ],
-                  'dawnAstronomical': '05:34',
-                  'dawnNautical': '06:08',
-                  'dawnCivil': '06:44',
-                  'sunrise': '07:12',
-                  'noonTrue': '12:38',
-                  'sunset': '18:04',
-                  'duskCivil': '18:32',
-                  'duskNautical': '19:08',
-                  'duskAstronomical': '19:42',
+                  'sunElevation': {'deg': -64.03, 'rad': -1.1175},
+                  'sunAzimuth': {'deg': 332.4, 'rad': 5.8019},
+                  'dayTime': ['Night'],
+                  'dawnAstronomical': _solarStamp('05:44'),
+                  'dawnNautical': _solarStamp('06:16'),
+                  'dawnCivil': _solarStamp('06:49'),
+                  'sunrise': _solarStamp('07:18'),
+                  'noonTrue': _solarStamp('12:23'),
+                  'sunset': _solarStamp('17:28'),
+                  'duskCivil': _solarStamp('17:57'),
+                  'duskNautical': _solarStamp('18:30'),
+                  'duskAstronomical': _solarStamp('19:02'),
                 },
               };
             case 'feeds':
@@ -1202,8 +1289,28 @@ class _FakeFlightServer implements HttpClientAdapter {
         return null;
 
       case 'notifications':
+        if (s.length >= 2 && s[1] == 'unread-count') {
+          return {
+            'data': {'unread_count': 3},
+          };
+        }
         return {
-          'data': <dynamic>[],
+          'data': [
+            {
+              'id': 'n1',
+              'type': 'flight_delayed',
+              'title': 'J2 78 gecikir',
+              'body': 'Yeni çıxış vaxtı 12:40',
+              'target': {
+                'type': 'flight',
+                'id': 'J278',
+                'params': {'flight_date': _day(0), 'departure_code': 'GYD'},
+              },
+              'read_at': null,
+              'created_at':
+                  DateTime.now().subtract(const Duration(minutes: 7)).toIso8601String(),
+            },
+          ],
           'meta': {'current_page': 1, 'last_page': 1},
         };
     }

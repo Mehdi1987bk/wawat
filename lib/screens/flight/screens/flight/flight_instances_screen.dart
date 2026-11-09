@@ -50,7 +50,7 @@ class _FlightInstancesScreenState extends State<FlightInstancesScreen> {
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -92,6 +92,7 @@ class _FlightInstancesScreenState extends State<FlightInstancesScreen> {
   Widget build(BuildContext context) {
     final title = widget.displayNumber ?? widget.number;
     return FlightScaffold(
+      onRefresh: _load,
       title: title,
       subtitle: fDateStringShort(widget.date),
       hero: _flights.length < 2

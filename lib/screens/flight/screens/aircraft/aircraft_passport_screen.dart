@@ -5,12 +5,15 @@ import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_error.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/aircraft.dart';
+import '../../data/models/flight.dart';
+import '../../data/models/flight_enums.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
 import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
+import '../flight/flight_card_screen.dart';
 import 'aircraft_fleet_screen.dart';
 import 'aircraft_gallery_screen.dart';
 import 'aircraft_registrations_screen.dart';
@@ -55,6 +58,9 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
   final _repo = FlightRepository.instance;
 
   Aircraft? _aircraft;
+
+  /// Рейс этого борта сегодня (#5). Нет рейса — нет и кнопки.
+  FlightSummary? _today;
   FlightError? _error;
   bool _loading = true;
 
@@ -66,7 +72,7 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
 
   Future<void> _load() async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -76,6 +82,7 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
         _aircraft = envelope.data;
         _loading = false;
       });
+      _loadToday();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -85,12 +92,31 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
     }
   }
 
+  Future<void> _loadToday() async {
+    try {
+      final flights = await _repo.flightsByRegistration(
+        widget.registration,
+        fApiDate(DateTime.now()),
+      );
+      final known = (flights.data ?? const <FlightSummary>[])
+          .where((flight) => flight.key != null)
+          .toList();
+      if (!mounted || known.isEmpty) return;
+      // Самолёт за день летает несколько раз: важнее тот рейс, что в воздухе.
+      final airborne = known.where((f) => FlightStatus.isInAir(f.status));
+      setState(() => _today = airborne.firstOrNull ?? known.first);
+    } catch (_) {
+      // Кнопка — дополнение: паспорт работает и без неё.
+    }
+  }
+
   String? get _airlineName => _aircraft?.airlineName ?? widget.airlineName;
 
   @override
   Widget build(BuildContext context) {
     final aircraft = _aircraft;
     return FlightScaffold(
+      onRefresh: _load,
       title: widget.registration.toUpperCase(),
       hero: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
@@ -221,6 +247,17 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
 
     return [
       if (aircraft.image?.url != null) _photo(aircraft),
+      if (_today != null)
+        FSecondaryButton(
+          label: ft('aircraft_today_flight', 'Bu günkü uçuş: {n}', {
+            'n': _today!.displayNumber,
+          }),
+          icon: PhosphorIconsBold.airplaneTilt,
+          onTap: () => FlightNav.push(
+            context,
+            FlightCardScreen(flightKey: _today!.key!),
+          ),
+        ),
       _identity(aircraft),
       _technical(aircraft),
       _more(aircraft),
@@ -250,19 +287,10 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
             ),
           ),
         ),
-        if (fAttributionText(image) != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(2, 7, 2, 0),
-            child: Text(
-              fAttributionText(image)!,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-                color: cText3(d),
-              ),
-            ),
-          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 7, 2, 0),
+          child: FAttribution(image: image),
+        ),
       ],
     );
   }

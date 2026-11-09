@@ -6,19 +6,23 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_envelope.dart';
 import '../../data/flight_error.dart';
+import '../../data/flight_link_store.dart';
 import '../../data/flight_location.dart';
 import '../../data/flight_map_prefs.dart';
 import '../../data/flight_radar.dart';
+import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
 import '../../data/models/flight.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
+import '../../ui/flight_auto_refresh.dart';
 import '../../ui/flight_map.dart';
 import '../../ui/flight_states.dart';
 import '../../ui/flight_status_visual.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
+import '../airport/airport_card_screen.dart';
 import '../airport/airport_feeds_screen.dart';
 import '../flight/flight_card_screen.dart';
 import '../watch/watch_center_screen.dart';
@@ -29,12 +33,10 @@ import 'map_layers_screen.dart';
 ///
 /// Один экран на две страницы прототипа: отличие только в том, какие рейсы
 /// в списке и какая подпись сверху. Запроса «все самолёты в районе» в нашем
-/// API нет (§9.2), поэтому радар строится из подписок и отмеченных рейсов, а
-/// позицию по каждому даёт `/detail`.
+/// API нет (§9.2), поэтому радар строится только из подписок, а позицию по
+/// каждой даёт `/detail`.
 ///
-/// Чего здесь нет и не должно быть: опроса по таймеру. Подписанный рейс
-/// сервер обновляет сам и присылает push (§4.4) — запрос уходит один раз на
-/// вход, повторный вход в пределах 30 секунд берёт прошлый ответ.
+/// Открытый экран раз в 90 секунд перезапрашивает только рейсы в воздухе.
 ///
 /// Замеренная правда (§5): в бакинском трафике `location` не приходит ни у
 /// одного рейса. Поэтому «мövqeli» почти всегда ноль, метка ставится по доле
@@ -56,7 +58,8 @@ class MapRadarScreen extends StatefulWidget {
   State<MapRadarScreen> createState() => _MapRadarScreenState();
 }
 
-class _MapRadarScreenState extends State<MapRadarScreen> {
+class _MapRadarScreenState extends State<MapRadarScreen>
+    with FAutoRefresh<MapRadarScreen> {
   final _prefs = FlightMapPrefs.instance;
   final _map = MapController();
 
@@ -75,6 +78,7 @@ class _MapRadarScreenState extends State<MapRadarScreen> {
     _prefs.addListener(_onPrefs);
     _prefs.load();
     _load();
+    startAutoRefresh(const Duration(seconds: 90), _refreshAirborne);
   }
 
   @override
@@ -90,7 +94,7 @@ class _MapRadarScreenState extends State<MapRadarScreen> {
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     try {
@@ -107,6 +111,12 @@ class _MapRadarScreenState extends State<MapRadarScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _refreshAirborne() async {
+    if (_loading || _error != null) return;
+    final next = await FlightRadar.refreshAirborne(_data);
+    if (mounted) setState(() => _data = next);
   }
 
   // ─────────────────────────── Что на экране ───────────────────────────
@@ -138,6 +148,7 @@ class _MapRadarScreenState extends State<MapRadarScreen> {
         ),
       ],
       stale: fStaleLineText(_data.meta ?? FlightMeta.empty),
+      onRefresh: _load,
       slivers: [
         FlightBody(children: _body(flights)),
       ],
@@ -195,13 +206,12 @@ class _MapRadarScreenState extends State<MapRadarScreen> {
       message: signedIn
           ? ft(
               'radar_empty_message',
-              'Xəritə izlədiyin və işarələdiyin uçuşlardan qurulur. Bir '
-                  'uçuşu izləməyə başla — nişanı burada görünəcək.',
+              'Xəritə izlədiyin uçuşlardan qurulur. Bir uçuşu izləməyə başla '
+                  '— nişanı burada görünəcək.',
             )
           : ft(
               'radar_empty_guest_message',
-              'Giriş etsən, izlədiyin uçuşlar xəritədə görünəcək. Girişsiz '
-                  'yalnız bu telefonda işarələnmiş uçuşlar düşür.',
+              'Giriş etsən, izlədiyin uçuşlar xəritədə görünəcək.',
             ),
       actions: [
         FSecondaryButton(
@@ -243,8 +253,16 @@ class _MapRadarScreenState extends State<MapRadarScreen> {
         );
       }
       final done = fRouteDone(arc, flight.progress);
-      if (_prefs.showRoutes && arc.length > 1) {
-        routes.add(FMapRoute(all: arc, done: done));
+      // С живой позицией пройденная линия — настоящий `track[]`, без неё —
+      // доля пути на дуге.
+      final flown = flight.hasPosition && flight.path.length > 1
+          ? [
+              for (final p in flight.path)
+                if (p.hasPosition) LatLng(p.lat!, p.lon!),
+            ]
+          : done;
+      if (_prefs.showRoutes && (arc.length > 1 || flown.length > 1)) {
+        routes.add(FMapRoute(all: arc, done: flown));
       }
       for (final airport in [from, to]) {
         if (airport == null || !airport.hasPosition) continue;
@@ -515,16 +533,17 @@ class _MapRadarScreenState extends State<MapRadarScreen> {
           onTap: _prefs.resetFilters,
           dark: d,
         ),
-        _chip(
-          label: ft('filters_which_ours', 'Bizim marşrutlar'),
-          selected: _prefs.scope == FMapScope.ourRoutes,
-          onTap: () => _prefs.setScope(
-            _prefs.scope == FMapScope.ourRoutes
-                ? FMapScope.all
-                : FMapScope.ourRoutes,
+        if (kFlightListingLinkEnabled)
+          _chip(
+            label: ft('filters_which_ours', 'Bizim marşrutlar'),
+            selected: _prefs.scope == FMapScope.ourRoutes,
+            onTap: () => _prefs.setScope(
+              _prefs.scope == FMapScope.ourRoutes
+                  ? FMapScope.all
+                  : FMapScope.ourRoutes,
+            ),
+            dark: d,
           ),
-          dark: d,
-        ),
         if (first != null)
           _chip(
             label: first.name,
@@ -599,7 +618,7 @@ class _MapRadarScreenState extends State<MapRadarScreen> {
   void _openAirport(AirportRef airport) {
     final code = airport.code;
     if (code == null) return;
-    FlightNav.push(context, AirportFeedsScreen(code: code));
+    FlightNav.push(context, AirportCardScreen(code: code));
   }
 
   /// «Mənbələr» — какой поток работает. Код берётся у первого рейса списка:

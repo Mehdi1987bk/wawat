@@ -165,7 +165,10 @@ class FlightNotificationType {
     diverted,
   };
 
-  static bool isFlight(String? type) => type != null && all.contains(type);
+  /// §9.7: рейсовые — все с префиксом `flight_`, в том числе и те типы, что
+  /// сервер добавит позже.
+  static bool isFlight(String? type) =>
+      type != null && type.startsWith('flight_');
 }
 
 /// Статусы потоков провайдера (`/airports/{code}/feeds`, `/flight-data/health`)

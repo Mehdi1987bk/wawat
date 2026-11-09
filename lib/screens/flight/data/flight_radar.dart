@@ -1,6 +1,6 @@
 import 'flight_auth.dart';
 import 'flight_envelope.dart';
-import 'flight_local_store.dart';
+import 'flight_link_store.dart';
 import 'flight_map_prefs.dart';
 import 'flight_repository.dart';
 import 'models/flight.dart';
@@ -16,14 +16,14 @@ class RadarFlight {
   final FlightKey key;
   final String displayNumber;
 
-  /// Из списка подписок. У отмеченного на телефоне рейса этого нет —
-  /// известен только номер с датой.
+  /// Из списка подписок.
   final FlightSummary? listed;
 
   /// Подробности: позиция, доля пути, высота и скорость.
   final FlightDetail? detail;
 
-  /// Есть подписка на сервере (а не только отметка на телефоне).
+  /// Есть подписка на сервере. На радаре других рейсов нет (§9.2), поле
+  /// живёт ради фильтра «только отслеживаемые».
   final bool watched;
 
   /// Привязанное объявление — по нему работает фильтр «Bizim marşrutlar».
@@ -64,7 +64,14 @@ class RadarFlight {
   /// Доля пути. `null` — метки на карте нет вообще, остаётся одна дуга.
   double? get progress => detail?.progressPercent?.toDouble();
 
-  int? get altitudeM => location?.altitudeM;
+  /// Пройденный путь из `track[]`. Пусто — линия рисуется по доле пути.
+  List<TrackPoint> get path => detail?.track ?? const [];
+
+  /// Считается ли рейс «с позицией» в шапке: задание велит считать по
+  /// `is_live`, а не по наличию координат.
+  bool get isLive => summary?.isLive == true;
+
+  int? get altitudeM => location?.shownAltitudeM;
   double? get speedKmh => location?.groundSpeedKmh;
   double? get track => location?.trueTrack;
   int? get vsiFpm => location?.vsiFpm;
@@ -95,8 +102,7 @@ class RadarFlight {
 class FlightRadarData {
   final List<RadarFlight> flights;
 
-  /// Вошёл ли человек. Гостю подписки недоступны — радар строится из
-  /// отмеченных на телефоне рейсов.
+  /// Вошёл ли человек. Гостю подписки недоступны, и радар для него пуст.
   final bool signedIn;
 
   /// `meta` списка подписок — отсюда берётся полоска «данные на …».
@@ -113,7 +119,7 @@ class FlightRadarData {
   });
 
   int get total => flights.length;
-  int get positioned => flights.where((f) => f.hasPosition).length;
+  int get positioned => flights.where((f) => f.isLive).length;
   int get estimated =>
       flights.where((f) => !f.hasPosition && f.progress != null).length;
 }
@@ -121,10 +127,9 @@ class FlightRadarData {
 /// Сбор радара.
 ///
 /// Запроса «все самолёты в районе» в нашем API нет (§9.2), поэтому радар
-/// строится из подписок и отмеченных на телефоне рейсов. По каждому уходит
-/// `/detail` — иначе позиции не будет; подписанный рейс при этом **не**
-/// опрашивается по таймеру (§4.4), запрос уходит один раз на вход на экран,
-/// а повторный вход в пределах 30 секунд берёт прошлый ответ из кэша.
+/// строится **только из подписок**. По каждой уходит `/detail` — иначе
+/// позиции не будет. Повторный вход в пределах 30 секунд берёт прошлый ответ.
+/// Открытый экран перезапрашивает только рейсы в воздухе — [refreshAirborne].
 abstract final class FlightRadar {
   /// Сколько рейсов за один вход спрашивается подробно. Минутный бюджет
   /// авторизованного — 45 запросов; оставляем место остальным экранам.
@@ -154,19 +159,6 @@ abstract final class FlightRadar {
       }
     }
 
-    // Отмеченные на телефоне рейсы — это «seçilmiş uçuşlar» из §9.2. Берутся
-    // только близкие по дате: позиция у рейса прошлого месяца никому не
-    // нужна, а запрос всё равно стоил бы бюджета.
-    await FlightLocalStore.instance.load();
-    for (final saved in FlightLocalStore.instance.savedFlights) {
-      if (!_nearDate(saved.flightDate)) continue;
-      if (rows.any((row) => row.key == saved.key)) continue;
-      rows.add(RadarFlight(
-        key: saved.key,
-        displayNumber: saved.displayNumber,
-      ));
-    }
-
     final limited = rows.length > maxDetails ? rows.sublist(0, maxDetails) : rows;
     final out = <RadarFlight>[];
     for (final row in limited) {
@@ -189,16 +181,29 @@ abstract final class FlightRadar {
     );
   }
 
-  /// Вчера, сегодня и два дня вперёд — окно, в котором рейс ещё имеет
-  /// отношение к «сейчас».
-  static bool _nearDate(String isoDate) {
-    final parsed = DateTime.tryParse(isoDate);
-    if (parsed == null) return false;
-    final now = DateTime.now();
-    final days = DateTime(parsed.year, parsed.month, parsed.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
-    return days >= -1 && days <= 2;
+  /// §9.2: открытый экран перезапрашивает подробности только у рейсов в
+  /// воздухе. Те, кто уже сел или ещё не вылетел, остаются как были.
+  static Future<FlightRadarData> refreshAirborne(FlightRadarData data) async {
+    final repo = FlightRepository.instance;
+    final out = <RadarFlight>[];
+    for (final row in data.flights) {
+      if (row.detail == null || !FlightStatus.isInAir(row.status)) {
+        out.add(row);
+        continue;
+      }
+      try {
+        out.add(row.withDetail((await repo.flightDetail(row.key)).data));
+      } catch (_) {
+        // Сбой тика не повод стирать то, что уже на карте.
+        out.add(row);
+      }
+    }
+    return FlightRadarData(
+      flights: out,
+      signedIn: data.signedIn,
+      meta: data.meta,
+      withoutDetail: data.withoutDetail,
+    );
   }
 }
 
@@ -214,7 +219,9 @@ List<RadarFlight> fRadarFiltered(
       case FMapScope.watched:
         if (!flight.watched) return false;
       case FMapScope.ourRoutes:
-        if (flight.listingId == null) return false;
+        // Значение могло остаться сохранённым с прошлой версии: без привязки
+        // такой фильтр оставил бы радар пустым.
+        if (kFlightListingLinkEnabled && flight.listingId == null) return false;
     }
     if (prefs.airborneOnly && !flight.airborne) return false;
     if (prefs.positionOnly && !flight.hasPosition) return false;

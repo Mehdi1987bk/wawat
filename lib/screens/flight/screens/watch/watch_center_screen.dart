@@ -17,6 +17,7 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_status_visual.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
+import '../flight/flight_card_screen.dart';
 import 'watch_item_screen.dart';
 import 'watch_new_screen.dart';
 import 'watch_route_new_screen.dart';
@@ -57,7 +58,7 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
 
   Future<void> _load({bool force = false}) async {
     setState(() {
-      _loading = true;
+      _loading = _error != null || !FlightRepository.isPullRefresh;
       _error = null;
     });
     if (!await FlightAuth.signedIn()) {
@@ -99,6 +100,7 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
   @override
   Widget build(BuildContext context) {
     return FlightScaffold(
+      onRefresh: _load,
       title: ft('watch_title', 'İzləmə'),
       section: FlightSection.watch,
       actions: [
@@ -232,6 +234,16 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
             if (mounted) _load(force: true);
           },
         ),
+        FSecondaryButton(
+          label: ft('watch_empty_radar', 'Radar'),
+          icon: PhosphorIconsBold.airplaneTilt,
+          onTap: () => FlightNav.section(context, FlightSection.map),
+        ),
+        FSecondaryButton(
+          label: ft('watch_empty_airports', 'Hava limanları'),
+          icon: PhosphorIconsBold.buildings,
+          onTap: () => FlightNav.section(context, FlightSection.airports),
+        ),
       ],
     );
   }
@@ -301,7 +313,13 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
     }
     final delay = flight.departureDelayMinutes ?? flight.arrivalDelayMinutes;
     if (delay != null && delay > 0) {
-      final clock = flight.departureLocal?.clock ?? flight.arrivalLocal?.clock;
+      // `*_local` — расписание; новое время = оно плюс задержка (§6.1).
+      final clock = fClockPlus(
+        flight.departureDelayMinutes != null
+            ? flight.departureLocal?.clock
+            : flight.arrivalLocal?.clock,
+        delay,
+      );
       if (clock != null) {
         return ft('watch_new_time', 'Yeni saat {time}', {'time': clock});
       }
@@ -340,6 +358,7 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
 
   Widget _feedRow(NotificationItem item, {required bool last}) {
     final visual = fFlightNotificationVisual(item.type);
+    final key = _flightKeyOf(item);
     return FEventRow(
       icon: visual.icon,
       title: item.title,
@@ -347,6 +366,22 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
       time: fAgo(DateTime.tryParse(item.createdAt)),
       tone: visual.tone,
       last: last,
+      onTap: key == null
+          ? null
+          : () => FlightNav.push(context, FlightCardScreen(flightKey: key)),
+    );
+  }
+
+  /// §11: цель уведомления — сразу нужное плечо, выбирать его не нужно.
+  FlightKey? _flightKeyOf(NotificationItem item) {
+    final target = item.target;
+    final number = target.id;
+    final date = target.params['flight_date']?.toString();
+    if (target.type != 'flight' || number == null || date == null) return null;
+    return FlightKey(
+      number: number,
+      flightDate: date,
+      departureCode: target.params['departure_code']?.toString(),
     );
   }
 

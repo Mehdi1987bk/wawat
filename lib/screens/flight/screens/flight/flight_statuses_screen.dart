@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../services/localization_service.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
 import '../../ui/flight_states.dart';
@@ -54,7 +55,7 @@ class FlightStatusesScreen extends StatelessWidget {
     return FListRow(
       flat: true,
       icon: visual.icon,
-      title: visual.label,
+      title: tr('enum.flight_status.$status', visual.label),
       subtitle: visual.hint,
       showCaret: false,
       trailing: FBadge(status, tone: visual.tone, fontSize: 9),
