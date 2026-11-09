@@ -13,6 +13,7 @@ import '../../services/notification_router.dart';
 import '../../presentation/resourses/theme_colors.dart';
 import '../chat/chat/chat_list_screen.dart';
 import '../flight/screens/flight_home_screen.dart';
+import '../tickets/tickets_tab_screen.dart';
 import 'bottom_bar.dart';
 import 'home_bloc.dart';
 import 'scrollable_tab.dart';
@@ -82,8 +83,9 @@ class _HomeScreenState extends BaseState<HomeScreen, HomeBloc> {
                 }
                 final isLogged = await sl.get<AuthRepository>().isLogged();
                 // Раздел рейсов открыт и гостю: вход нужен только подпискам,
-                // и о нём просит уже сам раздел.
-                if ((index != 0 && index != 1 && index != 5) && !isLogged) {
+                // и о нём просит уже сам раздел. Вкладка билетов — тоже.
+                if ((index != 0 && index != 1 && index != 5 && index != 6) &&
+                    !isLogged) {
                   return AuthModalUtils.showAuthRequiredModal(context);
                 }
                 if (index == 2) {
@@ -151,6 +153,7 @@ class __TabsState extends State<_Tabs> {
       // Раздел рейсов — обычная вкладка: свой корневой экран без стрелки
       // назад, внутренние экраны открываются поверх, как везде.
       const FlightHomeScreen(asTab: true),
+      const TicketsTabScreen(),
     ];
   }
 

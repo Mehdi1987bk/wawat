@@ -13380,6 +13380,16 @@
     "es": ""
   },
   {
+    "key": "menu.nav_tickets",
+    "group": "menu",
+    "az": "Bilet",
+    "en": "Tickets",
+    "ru": "Билеты",
+    "tr": "Bilet",
+    "ua": "Квитки",
+    "es": "Billetes"
+  },
+  {
     "key": "menu.retry",
     "group": "menu",
     "az": "Yenidən yoxla",
@@ -15518,6 +15528,26 @@
     "tr": "",
     "ua": "",
     "es": ""
+  },
+  {
+    "key": "tickets.soon_body",
+    "group": "tickets",
+    "az": "Bu bölmə hazırlanır.",
+    "en": "We're working on this section.",
+    "ru": "Этот раздел готовится.",
+    "tr": "Bu bölüm hazırlanıyor.",
+    "ua": "Цей розділ готується.",
+    "es": "Estamos preparando esta sección."
+  },
+  {
+    "key": "tickets.soon_title",
+    "group": "tickets",
+    "az": "Biletlər tezliklə",
+    "en": "Tickets coming soon",
+    "ru": "Билеты скоро",
+    "tr": "Biletler çok yakında",
+    "ua": "Квитки незабаром",
+    "es": "Billetes próximamente"
   },
   {
     "key": "tier.badge_comeback",

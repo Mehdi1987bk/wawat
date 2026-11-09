@@ -10,6 +10,7 @@ import '../../main.dart';
 import '../../presentation/resourses/theme_colors.dart';
 import '../../presentation/resourses/wawat_dark.dart';
 import '../../services/theme_manager.dart';
+import '../tickets/tickets_text.dart';
 
 const _brand = Color(0xFF0271EB);
 
@@ -114,6 +115,16 @@ class _BottomBarState extends State<BottomBar> {
                       _CenterPostButton(
                         onTap: () => widget.onChanged(2),
                       ),
+                      // Билеты — индекс 6, чтобы не сдвигать индексы остальных
+                      // вкладок. В ряду стоят сразу за «+», как в макете.
+                      BottomNavigationItem(
+                        index: 6,
+                        selectedIndex: widget.selectedIndex,
+                        label: ticketsNavLabel(),
+                        icon: PhosphorIconsRegular.ticket,
+                        onChanged: widget.onChanged,
+                        isDark: isDark,
+                      ),
                       BottomNavigationItem(
                         index: 3,
                         selectedIndex: widget.selectedIndex,
@@ -202,14 +213,20 @@ class BottomNavigationItem extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 10,
-                height: 1.1,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: iconColor,
+            // Пунктов шесть: на узком экране длинная подпись ужимается,
+            // а не переносится на вторую строку.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.1,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  color: iconColor,
+                ),
               ),
             ),
           ],
@@ -230,7 +247,7 @@ class _CenterPostButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: SizedBox(
-        width: 64,
+        width: 54,
         child: Center(
           child: Container(
             width: 46,
