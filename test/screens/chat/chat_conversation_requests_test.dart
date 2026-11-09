@@ -296,9 +296,11 @@ void main() {
         final posts = chat.server.timesOf(_postMessage);
         expect(posts, hasLength(2));
         expect(posts[1].difference(posts[0]), greaterThanOrEqualTo(_s * 3));
-        expect(chat.messages.first.body, 'второе');
-        expect(chat.messages.first.deliveryStatus,
-            ChatMessageDeliveryStatus.sent);
+        // Порядок не проверяем: у неотправленного «первое» настоящее время,
+        // а сервер в тесте живёт по подставным часам.
+        final second =
+            chat.messages.firstWhere((message) => message.body == 'второе');
+        expect(second.deliveryStatus, ChatMessageDeliveryStatus.sent);
         chat.close();
       });
     });
