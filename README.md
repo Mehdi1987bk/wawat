@@ -61,7 +61,3 @@ Release-сборке нужны `android/key.properties` и keystore; в git о�
 (`lib/main.dart`). Отдельного тестового контура нет.
 
 Тексты интерфейса приходят из CMS (`GET /content`), а не из ARB-файлов.
-
-## Вспомогательные функции
-
-Функции маскирования и форматирования находятся в `lib/support/`: `TextMask.maskEmail()` для скрытия email, `DurationLabel.fromSeconds()` для преобразования секунд в формат MM:SS.
