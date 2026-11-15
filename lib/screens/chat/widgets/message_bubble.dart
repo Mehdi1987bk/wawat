@@ -10,6 +10,7 @@ import '../../../presentation/resourses/wawat_dark.dart';
 import '../../../services/localization_service.dart';
 import '../../home/tabs/profile_tab/deals/deal_action_runner.dart';
 import '../../home/tabs/profile_tab/deals/widgets/deal_action_buttons.dart';
+import '../../verification_gate/verification_required_sheet.dart';
 
 const _brand = Color(0xFF0271EB);
 const _brand50 = Color(0xFFEAF3FE);
@@ -720,12 +721,26 @@ class _SystemCardMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = message.card!;
-    final actions = _CardActions(
+    final cardActions = _CardActions(
       message: message,
       card: card,
       controller: dealActions,
       onDealAction: onDealAction,
     );
+    final hint = _counterpartyHint(card);
+    final Widget actions = hint == null
+        ? cardActions
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              cardActions,
+              CounterpartyVerificationHint(
+                awaitingMe: hint,
+                padding: const EdgeInsets.only(top: 10),
+              ),
+            ],
+          );
     return switch (card.type) {
       'proposal' => _ProposalCard(
           message: message,
@@ -753,10 +768,24 @@ class _SystemCardMessage extends StatelessWidget {
           shipment: shipmentData,
           actions: actions,
         ),
-      _ => actions.isVisible
+      _ => cardActions.isVisible || hint != null
           ? _ActionStatusCard(message: message, card: card, actions: actions)
           : _PillCard(message: message, card: card),
     };
+  }
+
+  /// Правило верификации: другая сторона не верифицирована. `null` —
+  /// подсказки нет; `true` — отвечать мне (принять нельзя, только
+  /// отклонить); `false` — я отправил и жду.
+  bool? _counterpartyHint(ChatCard card) {
+    if (card.type != 'proposal' || !isCurrentOffer) return null;
+    final shipment = shipmentData;
+    final awaiting = card.awaitingCounterpartyVerification ||
+        (shipment?.awaitingCounterpartyVerification ?? false);
+    if (!awaiting) return null;
+    final status = card.shipmentStatus ?? shipment?.status;
+    if (status != null && status != 'proposal_pending') return null;
+    return shipment?.isAwaitingMe ?? card.isAwaitingMe ?? !message.isMine;
   }
 }
 

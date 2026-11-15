@@ -19,6 +19,7 @@ import '../../../../../services/localization_service.dart';
 import '../../../../../services/api_error.dart';
 import 'package:buking/services/date_labels.dart';
 import '../../../../../services/theme_aware_screen.dart';
+import '../../../../../services/verification_gate.dart';
 import '../../../../../services/theme_manager.dart';
 import '../../../../../services/wawat_content.dart';
 import '../../../../chat/chat/chat_conversation_screen.dart';
@@ -27,6 +28,7 @@ import '../../create_post/listing_limit_gate_screen.dart';
 import '../../home_tab/widget/auth_modal_utils.dart';
 import '../../profile_tab/new_profile/new_profile_screen.dart';
 import '../../profile_tab/tier/tier_badge.dart';
+import '../../../../verification_gate/verification_required_sheet.dart';
 import '../widgets/listing_expired.dart';
 import 'listing_details_bloc.dart';
 
@@ -74,6 +76,8 @@ Future<void> showListingProposalFlow(
     return;
   }
   if (!context.mounted) return;
+  // Правило верификации: без неё форму не открываем, сразу шторка.
+  if (blockedByVerification(context, hint: VerificationHint.proposal)) return;
 
   _openingProposalListingIds.add(listing.id);
   try {
@@ -191,8 +195,9 @@ Future<void> openListingChat(
         builder: (_) => ChatConversationScreen(conversation: conversation),
       ),
     );
-  } catch (_) {
-    if (!context.mounted) return;
+  } catch (error) {
+    // 403 на новый разговор — шторка верификации уже открыта.
+    if (!context.mounted || isVerificationGateError(error)) return;
     _showListingActionError(
       context,
       _t(content, 'chat.open_error', 'Söhbəti açmaq alınmadı.'),
@@ -581,7 +586,7 @@ class _ListingDetailsScreenState
       );
       _reload();
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || isVerificationGateError(e)) return;
       _showError(errorMessage(e, tr('common.action_failed', 'Əməliyyat alınmadı.')));
     }
   }
@@ -591,6 +596,7 @@ class _ListingDetailsScreenState
   }
 
   Future<void> _openEdit(Listing listing) async {
+    if (blockedByVerification(context, hint: VerificationHint.listing)) return;
     final result = await Navigator.of(context).push<ListingResponse>(
       MaterialPageRoute(
         fullscreenDialog: true,
@@ -2700,11 +2706,17 @@ class _ActionBar extends StatelessWidget {
                               variant: _ActionVariant.disabled,
                               onTap: () {},
                             )
-                          : _ActionButton(
-                              label: tr('listing.send_offer', 'Təklif göndər'),
-                              icon: PhosphorIconsFill.paperPlaneTilt,
-                              variant: _ActionVariant.primary,
-                              onTap: onOffer,
+                          : ListenableBuilder(
+                              listenable: VerificationGate.instance,
+                              builder: (context, _) => _ActionButton(
+                                label:
+                                    tr('listing.send_offer', 'Təklif göndər'),
+                                icon: VerificationGate.instance.required
+                                    ? PhosphorIconsBold.lockSimple
+                                    : PhosphorIconsFill.paperPlaneTilt,
+                                variant: _ActionVariant.primary,
+                                onTap: onOffer,
+                              ),
                             ),
                 ),
               ],
@@ -3169,6 +3181,11 @@ class _ProposalSheetState extends State<_ProposalSheet> {
       );
     } catch (error) {
       if (!mounted) return;
+      if (isVerificationGateError(error)) {
+        // Шторку открыл перехватчик; форма остаётся как была.
+        setState(() => _loading = false);
+        return;
+      }
       final parsed = _proposalErrorMessage(error);
       setState(() {
         _loading = false;

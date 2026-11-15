@@ -16488,5 +16488,145 @@
     "tr": "",
     "ua": "",
     "es": ""
+  },
+  {
+    "key": "error.verification_required",
+    "group": "error",
+    "az": "Mesaj yazmaq, elan paylaşmaq və təklif göndərmək üçün hesabınızı təsdiqləyin: Profil → Verifikasiya.",
+    "en": "Verify your account to send messages, post listings and make offers: Profile → Verification.",
+    "ru": "Чтобы писать сообщения, публиковать объявления и отправлять предложения, подтвердите аккаунт: Профиль → Верификация.",
+    "tr": "Mesaj yazmak, ilan paylaşmak ve teklif göndermek için hesabınızı doğrulayın: Profil → Doğrulama.",
+    "ua": "Щоб писати повідомлення, публікувати оголошення й надсилати пропозиції, підтвердьте акаунт: Профіль → Верифікація.",
+    "es": "Verifica tu cuenta para enviar mensajes, publicar anuncios y hacer ofertas: Perfil → Verificación."
+  },
+  {
+    "key": "error.counterparty_not_verified",
+    "group": "error",
+    "az": "Qarşı tərəf hələ verifikasiyadan keçməyib. Sövdələşmə yalnız verifikasiyalı istifadəçilər arasında mümkündür.",
+    "en": "The other person has not verified their account yet. Deals are only possible between verified users.",
+    "ru": "Другая сторона ещё не прошла верификацию. Сделки возможны только между верифицированными пользователями.",
+    "tr": "Karşı taraf henüz doğrulamadan geçmedi. Anlaşma yalnızca doğrulanmış kullanıcılar arasında mümkündür.",
+    "ua": "Інша сторона ще не пройшла верифікацію. Угоди можливі лише між верифікованими користувачами.",
+    "es": "La otra persona aún no ha verificado su cuenta. Los acuerdos solo son posibles entre usuarios verificados."
+  },
+  {
+    "key": "verification.required.title",
+    "group": "verification",
+    "az": "Hesabınızı təsdiqləyin",
+    "en": "Verify your account",
+    "ru": "Подтвердите аккаунт",
+    "tr": "Hesabınızı doğrulayın",
+    "ua": "Підтвердьте акаунт",
+    "es": "Verifica tu cuenta"
+  },
+  {
+    "key": "verification.required.body",
+    "group": "verification",
+    "az": "Hamının təhlükəsizliyi üçün mesaj yazmaq, elan paylaşmaq və təklif göndərmək yalnız verifikasiyadan keçmiş istifadəçilərə açıqdır.",
+    "en": "For everyone’s safety, only verified users can send messages, post listings and make offers.",
+    "ru": "Ради безопасности всех писать сообщения, публиковать объявления и отправлять предложения могут только верифицированные пользователи.",
+    "tr": "Herkesin güvenliği için mesaj yazmak, ilan paylaşmak ve teklif göndermek yalnızca doğrulanmış kullanıcılara açıktır.",
+    "ua": "Заради безпеки всіх писати повідомлення, публікувати оголошення й надсилати пропозиції можуть лише верифіковані користувачі.",
+    "es": "Por la seguridad de todos, solo los usuarios verificados pueden enviar mensajes, publicar anuncios y hacer ofertas."
+  },
+  {
+    "key": "verification.required.cta",
+    "group": "verification",
+    "az": "Verifikasiyadan keç",
+    "en": "Get verified",
+    "ru": "Пройти верификацию",
+    "tr": "Doğrulamayı başlat",
+    "ua": "Пройти верифікацію",
+    "es": "Verificar mi cuenta"
+  },
+  {
+    "key": "verification.required.pending",
+    "group": "verification",
+    "az": "Sənədləriniz yoxlanılır. Təsdiqdən sonra bütün funksiyalar açılacaq.",
+    "en": "Your documents are being reviewed. Every feature opens up once they are approved.",
+    "ru": "Ваши документы на проверке. После одобрения все функции станут доступны.",
+    "tr": "Belgeleriniz inceleniyor. Onaylandıktan sonra tüm özellikler açılacak.",
+    "ua": "Ваші документи на перевірці. Після схвалення всі функції стануть доступні.",
+    "es": "Estamos revisando tus documentos. Cuando se aprueben, tendrás acceso a todas las funciones."
+  },
+  {
+    "key": "verification.required.pay_cta",
+    "group": "verification",
+    "az": "Ödənişi tamamla",
+    "en": "Complete payment",
+    "ru": "Завершить оплату",
+    "tr": "Ödemeyi tamamla",
+    "ua": "Завершити оплату",
+    "es": "Completar el pago"
+  },
+  {
+    "key": "verification.required.later",
+    "group": "verification",
+    "az": "Sonra",
+    "en": "Later",
+    "ru": "Позже",
+    "tr": "Sonra",
+    "ua": "Пізніше",
+    "es": "Más tarde"
+  },
+  {
+    "key": "verification.required.composer",
+    "group": "verification",
+    "az": "Mesaj yazmaq üçün hesabınızı təsdiqləyin.",
+    "en": "Verify your account to send messages.",
+    "ru": "Подтвердите аккаунт, чтобы писать сообщения.",
+    "tr": "Mesaj yazmak için hesabınızı doğrulayın.",
+    "ua": "Підтвердьте акаунт, щоб писати повідомлення.",
+    "es": "Verifica tu cuenta para enviar mensajes."
+  },
+  {
+    "key": "verification.required.listing_hint",
+    "group": "verification",
+    "az": "Elan paylaşmaq üçün hesabınızı təsdiqləyin.",
+    "en": "Verify your account to post listings.",
+    "ru": "Подтвердите аккаунт, чтобы публиковать объявления.",
+    "tr": "İlan paylaşmak için hesabınızı doğrulayın.",
+    "ua": "Підтвердьте акаунт, щоб публікувати оголошення.",
+    "es": "Verifica tu cuenta para publicar anuncios."
+  },
+  {
+    "key": "verification.required.proposal_hint",
+    "group": "verification",
+    "az": "Təklif göndərmək üçün hesabınızı təsdiqləyin.",
+    "en": "Verify your account to make offers.",
+    "ru": "Подтвердите аккаунт, чтобы отправлять предложения.",
+    "tr": "Teklif göndermek için hesabınızı doğrulayın.",
+    "ua": "Підтвердьте акаунт, щоб надсилати пропозиції.",
+    "es": "Verifica tu cuenta para hacer ofertas."
+  },
+  {
+    "key": "verification.required.counterparty_hint",
+    "group": "verification",
+    "az": "Qarşı tərəf verifikasiyadan keçəndə bu təklifi qəbul edə biləcəksiniz.",
+    "en": "You can accept this offer once the other person verifies their account.",
+    "ru": "Вы сможете принять это предложение, когда другая сторона пройдёт верификацию.",
+    "tr": "Karşı taraf doğrulamadan geçtiğinde bu teklifi kabul edebileceksiniz.",
+    "ua": "Ви зможете прийняти цю пропозицію, коли інша сторона пройде верифікацію.",
+    "es": "Podrás aceptar esta oferta cuando la otra persona verifique su cuenta."
+  },
+  {
+    "key": "verification.required.counterparty_wait_hint",
+    "group": "verification",
+    "az": "Qarşı tərəf verifikasiyadan keçəndə təklifinizi qəbul edə biləcək.",
+    "en": "The other person can accept your offer once they verify their account.",
+    "ru": "Другая сторона сможет принять ваше предложение, когда пройдёт верификацию.",
+    "tr": "Karşı taraf doğrulamadan geçtiğinde teklifinizi kabul edebilecek.",
+    "ua": "Інша сторона зможе прийняти вашу пропозицію, коли пройде верифікацію.",
+    "es": "La otra persona podrá aceptar tu oferta cuando verifique su cuenta."
+  },
+  {
+    "key": "verification.provider_unavailable",
+    "group": "verification",
+    "az": "Ödəniş provayderi hələ qoşulmayıb.",
+    "en": "The payment provider isn’t connected yet.",
+    "ru": "Платёжный провайдер ещё не подключён.",
+    "tr": "Ödeme sağlayıcısı henüz bağlı değil.",
+    "ua": "Платіжний провайдер ще не підключений.",
+    "es": "El proveedor de pago aún no está conectado."
   }
 ]

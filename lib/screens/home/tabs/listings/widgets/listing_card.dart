@@ -13,6 +13,7 @@ import '../../profile_tab/new_profile/new_profile_screen.dart';
 import '../../profile_tab/new_profile/profile_api.dart';
 import '../../profile_tab/tier/tier_badge.dart';
 import 'listing_expired.dart';
+import '../../../../../services/verification_gate.dart';
 
 Future<Map<String, String>>? _listingContentFuture;
 
@@ -925,21 +926,27 @@ class _ListingCardState extends State<ListingCard> {
       children: [
         Expanded(
           flex: 3,
-          child: _ActionButton(
-            label: offerDisabled
-                ? (widget.listing.statusLabel ??
-                    tr('listing.no_space', 'Yer yoxdur'))
-                : tr('listing.send_offer', 'Təklif göndər'),
-            icon: offerDisabled
-                ? PhosphorIconsBold.prohibit
-                : PhosphorIconsBold.paperPlaneTilt,
-            background: ctaBackground,
-            color: offerDisabled
-                ? (isDark ? WawatDark.textMuted : const Color(0xFF94A3B8))
-                : Colors.white,
-            onTap: offerDisabled || widget.onOfferTap == null
-                ? null
-                : () => widget.onOfferTap!(widget.listing),
+          // Правило верификации: кнопка остаётся, но с замком.
+          child: ListenableBuilder(
+            listenable: VerificationGate.instance,
+            builder: (context, _) => _ActionButton(
+              label: offerDisabled
+                  ? (widget.listing.statusLabel ??
+                      tr('listing.no_space', 'Yer yoxdur'))
+                  : tr('listing.send_offer', 'Təklif göndər'),
+              icon: offerDisabled
+                  ? PhosphorIconsBold.prohibit
+                  : VerificationGate.instance.required
+                      ? PhosphorIconsBold.lockSimple
+                      : PhosphorIconsBold.paperPlaneTilt,
+              background: ctaBackground,
+              color: offerDisabled
+                  ? (isDark ? WawatDark.textMuted : const Color(0xFF94A3B8))
+                  : Colors.white,
+              onTap: offerDisabled || widget.onOfferTap == null
+                  ? null
+                  : () => widget.onOfferTap!(widget.listing),
+            ),
           ),
         ),
         const SizedBox(width: 10),

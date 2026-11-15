@@ -45,6 +45,7 @@ import 'services/telemetry/telemetry_interceptor.dart';
 import 'services/telemetry/telemetry_route_observer.dart';
 import 'screens/payments/iap/iap_catalog.dart';
 import 'screens/payments/iap/iap_service.dart';
+import 'services/verification_gate.dart';
 
 final GetIt sl = GetIt.instance;
 final logger = Logger(printer: SimplePrinter());
@@ -104,6 +105,10 @@ Future<void> _bootstrap() async {
     isOffline: () => NetworkStatusService.instance.isOffline,
   );
   _bindUserIdentity();
+  // Правило верификации: `me` перечитывается при возврате на передний план.
+  VerificationGate.instance.attach(
+    refreshMe: () => sl.get<AuthRepository>().customersMe(),
+  );
 
   if (kIapEnabled) {
     unawaited(_initializeIap());
@@ -128,6 +133,18 @@ Future<void> _bootstrap() async {
   }
 
   runApp(WawatApp());
+  unawaited(_refreshVerificationGate());
+}
+
+/// Один `GET /auth/me` на холодном старте: правило верификации могли
+/// включить, пока приложение было выгружено. Гостю — ничего.
+Future<void> _refreshVerificationGate() async {
+  try {
+    if (!await sl.get<AuthRepository>().isLogged()) return;
+  } catch (_) {
+    return;
+  }
+  await VerificationGate.instance.refresh();
 }
 
 Future<void> _initializeIap() async {
@@ -166,6 +183,7 @@ void _bindUserIdentity() {
   sl.get<CacheManager>().userDetails.listen(
     (user) {
       if (user == null) {
+        VerificationGate.instance.reset();
         unawaited(Telemetry.instance.clearIdentity());
         return;
       }

@@ -788,7 +788,19 @@ class _VerificationScreenState
           tr('verification.pay_failed', 'Ödəniş alınmadı. Yenidən cəhd et.');
       if (e is DioException) {
         final data = e.response?.data;
-        if (data is Map &&
+        final errors = data is Map ? data['errors'] : null;
+        final paymentError = errors is Map ? errors['payment'] : null;
+        if (paymentError != null) {
+          // 422 errors.payment: способ оплаты сейчас не принимается.
+          final first = paymentError is List && paymentError.isNotEmpty
+              ? paymentError.first
+              : paymentError;
+          final text = first is String ? first.trim() : '';
+          message = text.isNotEmpty
+              ? text
+              : tr('verification.provider_unavailable',
+                  'Ödəniş provayderi hələ qoşulmayıb.');
+        } else if (data is Map &&
             data['message'] is String &&
             (data['message'] as String).trim().isNotEmpty) {
           message = data['message'] as String;

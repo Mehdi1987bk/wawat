@@ -10,6 +10,7 @@ import '../../../../../data/network/response/notification_response.dart';
 import '../../../../../presentation/bloc/base_screen.dart';
 import '../../../../../presentation/resourses/theme_colors.dart';
 import '../../../../../presentation/resourses/wawat_dark.dart';
+import '../../../../../services/api_error.dart';
 import '../../../../../services/notification_router.dart';
 import '../../../../../services/notification_socket_service.dart';
 import '../../../../../services/notification_visual.dart';
@@ -278,11 +279,16 @@ class _NotificationScreenState
               : 'notifications.request_declined'));
     } on MissingShipmentException {
       if (mounted) _openNotification(item);
-    } catch (_) {
-      if (mounted) {
+    } catch (error) {
+      // 403 правила верификации — шторка уже открыта; 409 «другая сторона
+      // не верифицирована» и прочее — текст сервера.
+      if (mounted && !isVerificationGateError(error)) {
         _showMessage(
-          _t('common.something_went_wrong',
-              'Xəta baş verdi. Yenidən cəhd edin.'),
+          errorMessage(
+            error,
+            _t('common.something_went_wrong',
+                'Xəta baş verdi. Yenidən cəhd edin.'),
+          ),
         );
       }
     } finally {

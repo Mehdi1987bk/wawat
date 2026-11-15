@@ -14,7 +14,9 @@ import '../../../data/network/response/chat_response.dart';
 import '../../../presentation/bloc/base_screen.dart';
 import '../../../presentation/bloc/error_dispatcher.dart';
 import '../../../presentation/resourses/wawat_dark.dart';
+import '../../../services/api_error.dart';
 import '../../../services/notification_socket_service.dart';
+import '../../../services/verification_gate.dart';
 import '../../../services/wawat_content.dart';
 import '../bloc/chat_conversation_bloc.dart';
 import '../widgets/chat_input.dart';
@@ -25,6 +27,7 @@ import '../../home/tabs/profile_tab/deals/deal_action_sheets.dart';
 import '../../home/tabs/profile_tab/deals/deal_detail_screen.dart';
 import '../../home/tabs/profile_tab/new_profile/new_profile_screen.dart';
 import '../../home/tabs/profile_tab/support/support_screen.dart';
+import '../../verification_gate/verification_required_sheet.dart';
 
 const _brand = Color(0xFF0271EB);
 const _brand50 = Color(0xFFEAF3FE);
@@ -96,6 +99,18 @@ class _ChatConversationScreenState
 
   bool get _isBlocked => _isBlockedByMe || _isBlockedByOther;
 
+  bool _gateWasRequired = false;
+
+  /// Верификация пройдена (или правило выключили), пока открыт чат:
+  /// перечитать разговор — сервер вернёт `can_send_message = true`.
+  void _onVerificationGate() {
+    final required = VerificationGate.instance.required;
+    if (_gateWasRequired && !required && mounted) {
+      bloc.loadMessages(showLoading: false, emitError: false);
+    }
+    _gateWasRequired = required;
+  }
+
   @override
   bool get useSystemOverlay => false;
 
@@ -112,7 +127,11 @@ class _ChatConversationScreenState
     _isBlockedByOther = widget.conversation.isBlockedByOther;
     _isPinned = widget.conversation.isPinned;
     _isArchived = widget.conversation.isArchived;
-    bloc.initChat(widget.conversation.id).then((_) => bloc.loadMessages());
+    bloc
+        .initChat(widget.conversation.id, seed: widget.conversation)
+        .then((_) => bloc.loadMessages());
+    _gateWasRequired = VerificationGate.instance.required;
+    VerificationGate.instance.addListener(_onVerificationGate);
     WawatContent.loadDefault().then((content) {
       if (mounted) setState(() => _content = content);
     });
@@ -169,6 +188,7 @@ class _ChatConversationScreenState
   void dispose() {
     NotificationSocketService.instance
         .leaveConversation(widget.conversation.id);
+    VerificationGate.instance.removeListener(_onVerificationGate);
     _scrollController
       ..removeListener(_onScroll)
       ..dispose();
@@ -351,24 +371,38 @@ class _ChatConversationScreenState
                 onClear: () {
                   setState(() => _selectedFile = null);
                 }),
-          ChatInput(
-            controller: _messageController,
-            enabled: !_isBlocked,
-            hasAttachment: _selectedFile != null,
-            content: _content,
-            disabledText: _isBlockedByMe
-                ? _t(
-                    'chat.input.blocked_by_me',
-                  )
-                : _t(
-                    'chat.input.blocked',
-                  ),
-            onDisabledTap: _isBlockedByMe ? _unblockUser : null,
-            onSend: _send,
-            onAttachImage: _pickImage,
-            onChanged: bloc.onComposerChanged,
-            replyTo: _replyTarget,
-            onCancelReply: () => setState(() => _replyTarget = null),
+          StreamBuilder<Conversation?>(
+            stream: bloc.conversationHeaderStream,
+            initialData: _conversation,
+            builder: (context, snapshot) {
+              final conversation = snapshot.data ?? _conversation;
+              if (!_isBlocked && conversation.isVerificationBlocked) {
+                return const VerificationComposerBanner();
+              }
+              final serverBlocked = !_isBlocked && conversation.isSendBlocked;
+              return ChatInput(
+                controller: _messageController,
+                enabled: !_isBlocked && !serverBlocked,
+                hasAttachment: _selectedFile != null,
+                content: _content,
+                disabledText: serverBlocked
+                    ? _t('chat.blocked',
+                        'Bu istifadəçi ilə yazışma mümkün deyil.')
+                    : _isBlockedByMe
+                        ? _t(
+                            'chat.input.blocked_by_me',
+                          )
+                        : _t(
+                            'chat.input.blocked',
+                          ),
+                onDisabledTap: _isBlockedByMe ? _unblockUser : null,
+                onSend: _send,
+                onAttachImage: _pickImage,
+                onChanged: bloc.onComposerChanged,
+                replyTo: _replyTarget,
+                onCancelReply: () => setState(() => _replyTarget = null),
+              );
+            },
           ),
         ],
       ),
@@ -645,6 +679,7 @@ class _ChatConversationScreenState
     try {
       await bloc.editMessage(message.id, body);
     } catch (error) {
+      if (isVerificationGateError(error)) return;
       _showError(_extractError(error));
     }
   }

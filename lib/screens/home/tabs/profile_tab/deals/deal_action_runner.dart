@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../data/network/response/chat_response.dart';
+import '../../../../../services/api_error.dart';
 import '../../../../../services/localization_service.dart';
 import 'deal_action_sheets.dart';
 
@@ -108,6 +109,8 @@ class DealActionController extends ChangeNotifier {
       );
     } catch (error) {
       if (body != null) _drafts[draftKey] = body;
+      // 403 правила верификации: шторку уже открыл перехватчик.
+      if (isVerificationGateError(error)) return;
       onMessage(dealActionErrorMessage(error), isError: true);
     } finally {
       _scope = null;

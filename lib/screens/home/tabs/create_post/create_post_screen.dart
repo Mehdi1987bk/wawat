@@ -26,6 +26,7 @@ import '../profile_tab/see_more_offers/delivery_full_list_screen.dart';
 import '../listings/promotion/promotion_screens.dart';
 import 'create_post_bloc.dart';
 import 'listing_limit_gate_screen.dart';
+import '../../../../services/api_error.dart';
 
 const _brand = Color(0xFF0271EB);
 const _brand50 = Color(0xFFEAF3FE);
@@ -1295,6 +1296,8 @@ class _CreatePostScreenState
       _showCreated(response);
     } catch (error) {
       if (!mounted) return;
+      // 403 правила верификации: шторку уже открыл перехватчик.
+      if (isVerificationGateError(error)) return;
       if (widget.repostListing != null &&
           bloc.isUnprocessable(error) &&
           await _openLimitGateIfExhausted()) {

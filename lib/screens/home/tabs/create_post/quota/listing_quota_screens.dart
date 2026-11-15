@@ -15,6 +15,7 @@ import '../../../../../presentation/common/async_button.dart';
 import '../../../../../presentation/common/app_bottom_sheet.dart';
 import '../../../../../presentation/resourses/theme_colors.dart';
 import '../../../../../presentation/resourses/wawat_dark.dart';
+import '../../../../../services/api_error.dart';
 import '../../../../../services/localization_service.dart';
 import '../../../../../services/telemetry/telemetry.dart';
 import '../../../../../services/telemetry/telemetry_events.dart';
@@ -1586,7 +1587,8 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
       if (!mounted) return;
       setState(() {
         _creating = false;
-        _error = _apiError(e);
+        // 403 правила верификации: шторка уже открыта, текст не дублируем.
+        _error = isVerificationGateError(e) ? null : _apiError(e);
       });
       return;
     }

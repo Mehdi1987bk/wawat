@@ -19,6 +19,7 @@ import '../../../../../domain/repositories/auth_repository.dart';
 import '../../../../../main.dart';
 import '../../../../../services/notification_socket_service.dart';
 import '../../../../../presentation/resourses/wawat_dark.dart';
+import '../../../../../services/api_error.dart';
 import '../../../../../services/localization_service.dart';
 import '../../../../../services/date_labels.dart';
 import '../../../../../services/avatar_cache_buster.dart';
@@ -783,8 +784,9 @@ class _WawatProfileScreenState extends State<WawatProfileScreen> {
           builder: (_) => ChatConversationScreen(conversation: conversation),
         ),
       );
-    } catch (_) {
-      if (!mounted) return;
+    } catch (error) {
+      // 403 на новый разговор — шторка верификации уже открыта.
+      if (!mounted || isVerificationGateError(error)) return;
       _toast(
         _tx(content, 'chat.open_error', 'Söhbəti açmaq alınmadı.'),
         error: true,

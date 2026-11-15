@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 
 import 'data/cache/cache_manager.dart';
 import 'screens/auth/email_otp/email_otp_screen.dart';
+import 'screens/verification_gate/verification_required_sheet.dart';
 import 'services/app_update_service.dart';
 import 'services/network_status_service.dart';
 import 'services/notification_socket_service.dart';
+import 'services/verification_gate.dart';
 import 'wawat_app.dart';
 import 'main.dart';
 
@@ -50,6 +52,9 @@ class CallInterceptor extends Interceptor {
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
     NetworkStatusService.instance.markOnline();
+    final request = response.requestOptions;
+    VerificationGate.instance
+        .absorbResponse(request.method, request.uri.path, response.data);
     handler.next(response);
   }
 
@@ -72,7 +77,7 @@ class CallInterceptor extends Interceptor {
         }
       case 403:
         {
-          await _handleEmailNotVerified(err, handler);
+          await _handleForbidden(err, handler);
           break;
         }
       default:
@@ -80,7 +85,9 @@ class CallInterceptor extends Interceptor {
     }
   }
 
-  Future<void> _handleEmailNotVerified(
+  /// Два независимых 403: проверка e-mail (`EMAIL_NOT_VERIFIED`, сервер
+  /// отдаёт её первой) и правило верификации (`VERIFICATION_REQUIRED`).
+  Future<void> _handleForbidden(
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
@@ -90,6 +97,12 @@ class CallInterceptor extends Interceptor {
     handler.next(err);
     if (code == 'EMAIL_NOT_VERIFIED' && !path.contains('/auth/email/')) {
       await presentEmailOtpIfRequired(autoSend: true);
+      return;
+    }
+    if (code == 'VERIFICATION_REQUIRED') {
+      final status = data is Map ? data['verification_status'] : null;
+      VerificationGate.instance.markRequired(status);
+      await presentVerificationRequired(status: status?.toString());
     }
   }
 

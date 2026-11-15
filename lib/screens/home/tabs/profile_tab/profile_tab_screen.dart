@@ -43,6 +43,7 @@ import 'support/support_screen.dart';
 import 'tier/tier_badge.dart';
 import 'tier/tier_status_screen.dart';
 import 'verification/verification_screen.dart';
+import '../../../verification_gate/verification_required_sheet.dart';
 
 const _brand = Color(0xFF017BFE);
 const _ink900 = Color(0xFF0F172A);
@@ -512,6 +513,11 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
                     user: user,
                     content: content,
                     onTap: () => _push(PublicProfileScreen(userId: user.id)),
+                  ),
+                  // Правило верификации: пока не пускает — карточка вверху.
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
+                    child: VerificationRequiredCard(),
                   ),
                   _MenuSectionTitle(
                     _text(content, 'menu.section_activity', 'Fəaliyyətim'),

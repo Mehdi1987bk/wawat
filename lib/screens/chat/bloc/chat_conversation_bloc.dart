@@ -9,6 +9,7 @@ import '../../../data/network/response/review_submit_result.dart';
 import '../../../data/network/response/target_user_request.dart';
 import '../../../main.dart';
 import '../../../presentation/bloc/base_bloc.dart';
+import '../../../services/api_error.dart';
 import '../../../services/network_failure.dart';
 import 'chat_realtime.dart';
 import 'typing_signal.dart';
@@ -124,8 +125,13 @@ class ChatConversationBloc extends BaseBloc {
 
   static const _longestSendWait = Duration(seconds: 10);
 
-  Future<void> initChat(String conversationId) async {
+  Future<void> initChat(String conversationId, {Conversation? seed}) async {
     _conversationId = conversationId;
+    if (seed != null &&
+        !_conversationSubject.isClosed &&
+        _conversationSubject.value == null) {
+      _conversationSubject.add(seed);
+    }
     _myUserId = await _cacheManager.getUserId();
     try {
       final user = await _cacheManager.userDetails.first;
@@ -307,15 +313,21 @@ class ChatConversationBloc extends BaseBloc {
   }
 
   void onComposerChanged(String value) {
-    if (_conversationId == null) return;
+    if (_conversationId == null || !canSendMessage) return;
     _typing.onInput(value);
   }
+
+  /// Сервер разрешает писать (`can_send_message`). Пока разговор не
+  /// пришёл — разрешает.
+  bool get canSendMessage => _conversationSubject.value?.canSendMessage != false;
 
   Future<void> stopTyping() async => _typing.stop();
 
   Future<void> _sendTyping(bool typing) async {
     final conversationId = _conversationId;
     if (conversationId == null || _optionalPaused) return;
+    // Писать нельзя — и «печатает…» не шлём.
+    if (typing && !canSendMessage) return;
     try {
       await _chatApi.sendTyping(conversationId, typing: typing);
     } catch (e) {
@@ -537,11 +549,32 @@ class ChatConversationBloc extends BaseBloc {
             : saved,
       );
     } catch (e) {
+      if (isVerificationGateError(e)) {
+        _rejectedByVerification(pending);
+        return;
+      }
       _rememberSendLimit(e);
       _failPending(pending, e);
     } finally {
       _sendFinished(savedId);
     }
+  }
+
+  /// `403 VERIFICATION_REQUIRED` на отправку: пузырь убирается без
+  /// «Повторить» (повтор упрётся в то же правило), шторку уже открыл
+  /// перехватчик, вместо поля ввода — плашка. Разговор перечитывается,
+  /// чтобы взять серверные `can_send_message` / `send_block_reason`.
+  void _rejectedByVerification(_PendingMessage pending) {
+    _pendingMessages.remove(pending.localId);
+    _removeMessage(pending.localId);
+    final conversation = _conversationSubject.value;
+    if (conversation != null && !_conversationSubject.isClosed) {
+      _conversationSubject.add(
+        conversation.withSendBlock(Conversation.blockReasonVerification),
+      );
+    }
+    _typing.stop();
+    unawaited(_quietRefresh());
   }
 
   void _failPending(_PendingMessage pending, Object error) {
@@ -646,8 +679,17 @@ class ChatConversationBloc extends BaseBloc {
     String endpoint, {
     Map<String, dynamic>? body,
   }) async {
-    final message =
-        await _chatApi.shipmentAction(shipmentId, endpoint, body: body);
+    final String? message;
+    try {
+      message =
+          await _chatApi.shipmentAction(shipmentId, endpoint, body: body);
+    } catch (_) {
+      // 409 COUNTERPARTY_NOT_VERIFIED и прочие отказы: карточка могла
+      // устареть — перечитать её, ошибку покажет экран.
+      _loadedShipmentSignatures.remove(shipmentId);
+      unawaited(_quietRefresh());
+      rethrow;
+    }
     _minValidLoadSeq = _loadSeq + 1;
     _loadedShipmentSignatures.remove(shipmentId);
     _dropDealActions(shipmentId);
@@ -711,6 +753,13 @@ class ChatConversationBloc extends BaseBloc {
       ..._messagesSubject.value.where((item) => item.id != message.id),
     ];
     _messagesSubject.add(_newestFirst(messages));
+  }
+
+  void _removeMessage(String id) {
+    if (_messagesSubject.isClosed) return;
+    final current = _messagesSubject.value;
+    if (!current.any((message) => message.id == id)) return;
+    _messagesSubject.add(current.where((message) => message.id != id).toList());
   }
 
   void _replaceMessage(String id, ChatMessage replacement) {

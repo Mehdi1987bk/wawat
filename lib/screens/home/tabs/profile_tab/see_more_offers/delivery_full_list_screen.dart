@@ -269,7 +269,7 @@ class _DeliveryFullListScreenState
       if (!mounted) return;
       _showSuccess(message ?? _t('listing.resumed'));
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || isVerificationGateError(e)) return;
       _showError(errorMessage(e, _t('common.operation_failed')));
     }
   }

@@ -16,6 +16,7 @@ import '../profile_tab/see_more_offers/delivery_full_list_screen.dart';
 import 'create_post_screen.dart';
 import 'listing_limit_gate_bloc.dart';
 import 'quota/listing_quota_screens.dart';
+import '../../../verification_gate/verification_required_sheet.dart';
 
 const _brand = Color(0xFF0271EB);
 const _brand50 = Color(0xFFEAF3FE);
@@ -41,6 +42,7 @@ bool repostNeedsLimitGate(ListingQuotaItem? quota) =>
     quota != null && quota.remaining <= 0;
 
 Future<void> openRepostFlow(BuildContext context, Listing listing) async {
+  if (blockedByVerification(context, hint: VerificationHint.listing)) return;
   final navigator = Navigator.of(context);
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final loader = OverlayEntry(

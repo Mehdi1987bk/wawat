@@ -225,6 +225,13 @@ class ChatCard {
   final List<DealAction> actions;
   final Map<String, dynamic> payload;
 
+  /// Правило верификации: другая сторона не верифицирована, принять
+  /// предложение пока нельзя — у отвечающего остаётся только «Отклонить».
+  final bool awaitingCounterpartyVerification;
+
+  /// `is_awaiting_me` карточки, если сервер его прислал: отвечать мне.
+  final bool? isAwaitingMe;
+
   const ChatCard({
     required this.type,
     required this.label,
@@ -233,9 +240,13 @@ class ChatCard {
     this.shipmentStatus,
     this.actions = const [],
     required this.payload,
+    this.awaitingCounterpartyVerification = false,
+    this.isAwaitingMe,
   });
 
   factory ChatCard.fromJson(Map<String, dynamic> json) {
+    final payload = _map(json['payload']) ?? const <String, dynamic>{};
+    final awaitingMe = json['is_awaiting_me'] ?? payload['is_awaiting_me'];
     return ChatCard(
       type: _string(json['type']) ?? '',
       label: _string(json['label']) ?? '',
@@ -243,7 +254,12 @@ class ChatCard {
       shipmentId: _string(json['shipment_id']),
       shipmentStatus: _string(json['shipment_status']),
       actions: DealAction.listFromJson(json['actions']),
-      payload: _map(json['payload']) ?? const {},
+      payload: payload,
+      awaitingCounterpartyVerification: _bool(
+        json['awaiting_counterparty_verification'] ??
+            payload['awaiting_counterparty_verification'],
+      ),
+      isAwaitingMe: awaitingMe == null ? null : _bool(awaitingMe),
     );
   }
 
@@ -256,6 +272,8 @@ class ChatCard {
       shipmentId: shipmentId,
       shipmentStatus: shipmentStatus,
       payload: payload,
+      awaitingCounterpartyVerification: awaitingCounterpartyVerification,
+      isAwaitingMe: isAwaitingMe,
     );
   }
 }
@@ -476,6 +494,16 @@ class Conversation {
   final bool isBlockedByOther;
   final String? lastMessageAt;
 
+  /// Можно ли мне писать в этот разговор (`can_send_message`). Нет поля —
+  /// старый сервер или правило выключено: писать можно.
+  final bool canSendMessage;
+
+  /// Почему нельзя: `blocked` или `verification_required`.
+  final String? sendBlockReason;
+
+  static const blockReasonBlocked = 'blocked';
+  static const blockReasonVerification = 'verification_required';
+
   const Conversation({
     required this.id,
     required this.user,
@@ -486,6 +514,8 @@ class Conversation {
     this.isBlocked = false,
     this.isBlockedByOther = false,
     this.lastMessageAt,
+    this.canSendMessage = true,
+    this.sendBlockReason,
   });
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
@@ -503,8 +533,36 @@ class Conversation {
       isBlocked: _bool(json['is_blocked']),
       isBlockedByOther: _bool(json['is_blocked_by_other']),
       lastMessageAt: _string(json['last_message_at']),
+      canSendMessage: json.containsKey('can_send_message')
+          ? _bool(json['can_send_message'])
+          : true,
+      sendBlockReason: _string(json['send_block_reason']),
     );
   }
+
+  /// Писать нельзя из-за правила верификации.
+  bool get isVerificationBlocked =>
+      !canSendMessage && sendBlockReason == blockReasonVerification;
+
+  /// Писать нельзя, потому что разговор заблокирован (сервер так сказал).
+  bool get isSendBlocked =>
+      !canSendMessage && sendBlockReason == blockReasonBlocked;
+
+  /// Тот же разговор с другим правом писать — после `403` на отправку,
+  /// пока свежий разговор ещё не пришёл.
+  Conversation withSendBlock(String? reason) => Conversation(
+        id: id,
+        user: user,
+        lastMessage: lastMessage,
+        unreadCount: unreadCount,
+        isPinned: isPinned,
+        isArchived: isArchived,
+        isBlocked: isBlocked,
+        isBlockedByOther: isBlockedByOther,
+        lastMessageAt: lastMessageAt,
+        canSendMessage: reason == null,
+        sendBlockReason: reason,
+      );
 
   bool get lastMessageIsDeleted => lastMessage?.isDeleted == true;
 
@@ -678,6 +736,10 @@ class ShipmentData {
   final String? expiresAt;
   final String? createdAt;
 
+  /// Правило верификации: другая сторона не верифицирована — отвечающему
+  /// доступен только `decline`.
+  final bool awaitingCounterpartyVerification;
+
   const ShipmentData({
     required this.id,
     required this.status,
@@ -711,6 +773,7 @@ class ShipmentData {
     this.autoCompleteAt,
     this.expiresAt,
     this.createdAt,
+    this.awaitingCounterpartyVerification = false,
   });
 
   factory ShipmentData.fromJson(Map<String, dynamic> json) {
@@ -754,6 +817,8 @@ class ShipmentData {
       autoCompleteAt: _string(json['auto_complete_at']),
       expiresAt: _string(json['expires_at']),
       createdAt: _string(json['created_at']),
+      awaitingCounterpartyVerification:
+          _bool(json['awaiting_counterparty_verification']),
     );
   }
 

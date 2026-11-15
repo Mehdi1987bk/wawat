@@ -38,6 +38,14 @@ class ApiError {
 
   bool get isSuspended => code == 'ACCOUNT_SUSPENDED';
 
+  /// 403 правила верификации. Перехватчик уже открыл шторку «Подтвердите
+  /// аккаунт», поэтому экран свой тост не показывает.
+  bool get isVerificationRequired => code == 'VERIFICATION_REQUIRED';
+
+  /// 409 на `accept`: другая сторона не верифицирована. Это не повод для
+  /// шторки — экран показывает `message` и обновляет карточку.
+  bool get isCounterpartyNotVerified => code == 'COUNTERPARTY_NOT_VERIFIED';
+
   factory ApiError.from(Object error) {
     if (error is! DioException) return const ApiError();
 
@@ -115,3 +123,7 @@ class ApiError {
 
 String errorMessage(Object error, [String? fallback]) =>
     ApiError.from(error).display(fallback);
+
+/// Ошибку уже показала шторка верификации — экрану молчать.
+bool isVerificationGateError(Object error) =>
+    ApiError.from(error).isVerificationRequired;

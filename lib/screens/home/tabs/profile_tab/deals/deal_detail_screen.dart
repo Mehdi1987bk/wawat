@@ -8,6 +8,7 @@ import '../../../../../presentation/resourses/wawat_dark.dart';
 import '../../../../../services/localization_service.dart';
 import '../../../../../services/wawat_content.dart';
 import '../../../../chat/chat/chat_conversation_screen.dart';
+import '../../../../verification_gate/verification_required_sheet.dart';
 import '../new_profile/new_profile_screen.dart';
 import 'deal_action_runner.dart';
 import 'deal_action_sheets.dart';
@@ -412,8 +413,20 @@ class _DealDetailScreenState
             footer: buttons,
           );
         }
-        if (buttons == null) return const SizedBox.shrink();
-        return _BottomBar(children: [buttons]);
+        // Правило верификации: другая сторона не верифицирована — у
+        // отвечающего только «Отклонить», у отправителя — ожидание.
+        final hint = shipment.awaitingCounterpartyVerification &&
+                shipment.status == 'proposal_pending'
+            ? CounterpartyVerificationHint(
+                awaitingMe: shipment.isAwaitingMe,
+                padding: EdgeInsets.only(top: buttons == null ? 0 : 10),
+              )
+            : null;
+        if (buttons == null && hint == null) return const SizedBox.shrink();
+        return _BottomBar(children: [
+          if (buttons != null) buttons,
+          if (hint != null) hint,
+        ]);
       },
     );
   }

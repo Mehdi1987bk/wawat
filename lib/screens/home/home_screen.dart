@@ -14,6 +14,7 @@ import '../../presentation/resourses/theme_colors.dart';
 import '../chat/chat/chat_list_screen.dart';
 import '../flight/screens/flight_home_screen.dart';
 import '../tickets/tickets_tab_screen.dart';
+import '../verification_gate/verification_required_sheet.dart';
 import 'bottom_bar.dart';
 import 'home_bloc.dart';
 import 'scrollable_tab.dart';
@@ -89,6 +90,12 @@ class _HomeScreenState extends BaseState<HomeScreen, HomeBloc> {
                   return AuthModalUtils.showAuthRequiredModal(context);
                 }
                 if (index == 2) {
+                  // Правило верификации: без неё форму не открываем.
+                  if (!mounted ||
+                      blockedByVerification(context,
+                          hint: VerificationHint.listing)) {
+                    return;
+                  }
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       fullscreenDialog: true,
