@@ -937,7 +937,7 @@ class _ListingCardState extends State<ListingCard> {
               icon: offerDisabled
                   ? PhosphorIconsBold.prohibit
                   : VerificationGate.instance.required
-                      ? PhosphorIconsBold.lockSimple
+                      ? PhosphorIconsFill.lockSimple
                       : PhosphorIconsBold.paperPlaneTilt,
               background: ctaBackground,
               color: offerDisabled

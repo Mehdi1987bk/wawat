@@ -141,7 +141,7 @@ class VerificationStatusView {
     switch (status) {
       case VerificationStatus.awaitingPayment:
         return VerificationStatusView(
-          icon: PhosphorIconsRegular.creditCard,
+          icon: PhosphorIconsBold.creditCard,
           text: tr('verification.awaiting_payment',
               'Sənədləriniz təsdiqlənib. Aktivləşmək üçün ödəniş edin.'),
           cta: tr('verification.required.pay_cta', 'Ödənişi tamamla'),
@@ -240,7 +240,7 @@ class _SheetBody extends StatelessWidget {
     final view = VerificationStatusView.of(status);
     final hintText = _hintText(hint);
     final blockText = view.text ?? hintText;
-    final blockIcon = view.text != null ? view.icon : PhosphorIconsRegular.lock;
+    final blockIcon = view.text != null ? view.icon : PhosphorIconsRegular.lockSimple;
     return Container(
       decoration: BoxDecoration(
         color: cCard(isDark),
@@ -685,10 +685,12 @@ class VerificationLockIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gate = VerificationGate.instance;
+    // Только иконки, которые уже есть в шрифтах выпуска: шрифт обрезается под
+    // используемые глифы, и новый глиф облачный патч (Shorebird) не довезёт.
     return ListenableBuilder(
       listenable: gate,
       builder: (context, _) => gate.required
-          ? Icon(PhosphorIconsBold.lockSimple, size: size, color: color)
+          ? Icon(PhosphorIconsFill.lockSimple, size: size, color: color)
           : child,
     );
   }

@@ -2712,7 +2712,7 @@ class _ActionBar extends StatelessWidget {
                                 label:
                                     tr('listing.send_offer', 'Təklif göndər'),
                                 icon: VerificationGate.instance.required
-                                    ? PhosphorIconsBold.lockSimple
+                                    ? PhosphorIconsFill.lockSimple
                                     : PhosphorIconsFill.paperPlaneTilt,
                                 variant: _ActionVariant.primary,
                                 onTap: onOffer,
