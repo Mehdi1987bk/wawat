@@ -52,6 +52,11 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
   bool _loading = true;
   String? _stale;
 
+  /// Названия и координаты ещё доспрашиваются. Пока так, у строки без
+  /// названия стоит заглушка, а не код ICAO дважды («KACK — KACK»), и карта
+  /// ждёт: иначе через пару секунд она перескакивала на весь мир.
+  bool _namesPending = true;
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +76,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
         _items = items;
         _stale = fStaleLineText(envelope.meta);
         _loading = false;
+        _namesPending = true;
       });
       await _resolveNames();
     } catch (e) {
@@ -101,7 +107,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     if (mounted) setState(() {});
 
     final wanted = <String>[];
-    for (final item in [..._measured().take(_maxRows), ..._unmeasured()]) {
+    for (final item in _measured().take(_maxRows)) {
       final icao = item.airportIcao?.toUpperCase();
       if (icao == null || _airports.containsKey(icao)) continue;
       final saved = await FlightAirportDiskCache.read(icao);
@@ -126,6 +132,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
         // Нет такого кода в каталоге — строка останется с ICAO.
       }
     }
+    if (mounted) setState(() => _namesPending = false);
   }
 
   // ─────────────────────────── Разбор ответа ───────────────────────────
@@ -167,6 +174,9 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     return icao == null ? null : _airports[icao];
   }
 
+  bool _unresolved(GlobalDelayItem item) =>
+      _namesPending && _airportOf(item) == null;
+
   String _code(GlobalDelayItem item) {
     final airport = _airportOf(item);
     return airport?.iata ?? airport?.code ?? item.airportIcao ?? '—';
@@ -196,15 +206,27 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  _loading ? '—' : '$severe',
-                  style: const TextStyle(
-                    fontSize: 38,
-                    height: 1,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                // Пока грузится — бледный прямоугольник: прочерк размером
+                // 38 пт выглядел белой полосой.
+                if (_loading)
+                  Container(
+                    width: 44,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  )
+                else
+                  Text(
+                    '$severe',
+                    style: const TextStyle(
+                      fontSize: 38,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
                   ),
-                ),
                 const SizedBox(width: 8),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -280,7 +302,13 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     final unmeasured = _unmeasured();
 
     return [
-      if (_heat(rows).isNotEmpty) _map(rows),
+      if (rows.any(_unresolved))
+        ClipRRect(
+          borderRadius: FT.rTile,
+          child: const FSkeleton(height: 180, radius: 0),
+        )
+      else if (_heat(rows).isNotEmpty)
+        _map(rows),
       if (rows.isEmpty)
         FCalmEmpty(
           icon: PhosphorIconsFill.chartLineDown,
@@ -305,15 +333,8 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
             ],
           ),
         ),
-      if (unmeasured.isNotEmpty) _unmeasuredCard(unmeasured),
-      FInfoNote(
-        ft(
-          'gdelay_note',
-          'Sıra yalnız gecikməsi ölçülmüş limanlardan qurulur. Qalan '
-              'limanlar cavabda var, amma uçuşlarının faktiki vaxtı '
-              'bilinmədiyi üçün rəqəm gəlmir — «ölçülməyib» kimi göstərilir.',
-        ),
-      ),
+      if (rows.isNotEmpty && unmeasured.isNotEmpty)
+        _unmeasuredLine(unmeasured.length),
     ];
   }
 
@@ -371,6 +392,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     final d = fDark(context);
     final minutes = _minutesOf(item);
     final tone = _tone(item);
+    final unresolved = _unresolved(item);
     final share = top <= 0 ? 0.0 : (minutes / top * 100).clamp(2, 100);
     return InkWell(
       onTap: () => _open(item),
@@ -384,7 +406,7 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
               ),
         child: Row(
           children: [
-            _codeChip(_code(item), tone: tone),
+            _codeChip(unresolved ? '' : _code(item), tone: tone),
             const SizedBox(width: 11),
             Expanded(
               child: Column(
@@ -393,16 +415,21 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          _name(item),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: cText(d),
-                          ),
-                        ),
+                        child: unresolved
+                            ? const Align(
+                                alignment: Alignment.centerLeft,
+                                child: FSkeleton(width: 96, height: 12),
+                              )
+                            : Text(
+                                _name(item),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: cText(d),
+                                ),
+                              ),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -447,90 +474,23 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     );
   }
 
-  Widget _unmeasuredCard(List<GlobalDelayItem> items) {
+  /// Остальные аэропорты из ответа — одной строкой. Раньше здесь была
+  /// карточка из шести случайных портов с пометкой «ölçülməyib» и сноска под
+  /// ней, которая объясняла то же самое второй раз.
+  Widget _unmeasuredLine(int count) {
     final d = fDark(context);
-    final known = items
-        .where((item) => _airportOf(item) != null)
-        .take(6)
-        .toList(growable: false);
-    return FCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FCardTitle(
-            ft('gdelay_unmeasured', 'Ölçülməyən limanlar'),
-            trailing: FBadge('${items.length}', fontSize: 10),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            ft(
-              'gdelay_unmeasured_message',
-              'Bu limanlar cavabda var, rəqəmi yoxdur: uçuşlarının faktiki '
-                  'vaxtı ölçülməyib.',
-            ),
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              height: 1.45,
-              color: cText3(d),
-            ),
-          ),
-          const SizedBox(height: 6),
-          for (var i = 0; i < known.length; i++)
-            _mutedRow(known[i], last: i == known.length - 1),
-        ],
-      ),
-    );
-  }
-
-  Widget _mutedRow(GlobalDelayItem item, {required bool last}) {
-    final d = fDark(context);
-    return InkWell(
-      onTap: () => _open(item),
-      borderRadius: FT.rSoft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: last
-            ? null
-            : BoxDecoration(
-                border: Border(bottom: BorderSide(color: cLine(d))),
-              ),
-        child: Row(
-          children: [
-            _codeChip(_code(item), tone: FTone.mute),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _name(item),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: cText(d),
-                    ),
-                  ),
-                  Text(
-                    _flightsLine(item),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: cText3(d),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            FBadge(
-              ft('gdelay_unknown', 'ölçülməyib'),
-              fontSize: 10,
-            ),
-          ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Text(
+        ft('gdelay_unmeasured_line', 'Daha {n} limanda gecikmə ölçülməyib', {
+          'n': '$count',
+        }),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          height: 1.45,
+          color: cText3(d),
         ),
       ),
     );

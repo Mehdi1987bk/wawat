@@ -7,6 +7,7 @@ import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_error.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
+import '../../flight_countries.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
@@ -153,8 +154,10 @@ class _AirportListScreenState extends State<AirportListScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  FBadge(
-                    ft('airports_nearby', 'Yaxınlıqda'),
+                  // Та же кнопка, что и соседние: бледный значок выглядел
+                  // выключенным, хотя открывает аэропорты рядом.
+                  _chip(
+                    label: ft('airports_nearby', 'Yaxınlıqda'),
                     icon: PhosphorIconsFill.crosshair,
                     onTap: () => FlightNav.push(
                       context,
@@ -163,11 +166,13 @@ class _AirportListScreenState extends State<AirportListScreen> {
                   ),
                   const SizedBox(width: 6),
                   _scopeChip(_Scope.all, ft('airports_scope_all', 'Hamısı')),
-                  const SizedBox(width: 6),
-                  _scopeChip(
-                    _Scope.saved,
-                    ft('airports_scope_saved', 'Seçilmiş'),
-                  ),
+                  if (_hasSavedScope) ...[
+                    const SizedBox(width: 6),
+                    _scopeChip(
+                      _Scope.saved,
+                      ft('airports_scope_saved', 'Seçilmiş'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -179,14 +184,30 @@ class _AirportListScreenState extends State<AirportListScreen> {
     );
   }
 
-  Widget _scopeChip(_Scope scope, String label) {
+  /// «Seçilmiş» что-то отсеивает, только если в подборке есть и отмеченные
+  /// редакцией, и обычные. Сервер сейчас присылает одни отмеченные — тогда
+  /// кнопка повторяла бы «Hamısı», а звезда стояла бы на каждой строке.
+  bool get _hasSavedScope =>
+      _all.any((a) => a.isFeatured) && _all.any((a) => !a.isFeatured);
+
+  Widget _scopeChip(_Scope scope, String label) => _chip(
+        label: label,
+        on: _scope == scope,
+        onTap: () => setState(() {
+          _scope = scope;
+          _shown = _pageStep;
+        }),
+      );
+
+  Widget _chip({
+    required String label,
+    required VoidCallback onTap,
+    bool on = false,
+    IconData? icon,
+  }) {
     final d = fDark(context);
-    final on = _scope == scope;
     return InkWell(
-      onTap: () => setState(() {
-        _scope = scope;
-        _shown = _pageStep;
-      }),
+      onTap: onTap,
       borderRadius: FT.rPill,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
@@ -195,13 +216,22 @@ class _AirportListScreenState extends State<AirportListScreen> {
           borderRadius: FT.rPill,
           border: Border.all(color: on ? FT.brand : FT.chipBorder(d)),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: on ? Colors.white : cText2(d),
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 12, color: on ? Colors.white : FT.brand),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: on ? Colors.white : cText2(d),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -220,9 +250,10 @@ class _AirportListScreenState extends State<AirportListScreen> {
       return const [FListSkeleton(rows: 3)];
     }
 
+    final savedScope = _scope == _Scope.saved && _hasSavedScope;
     final items = searching
         ? _found
-        : (_scope == _Scope.saved
+        : (savedScope
             ? _all
                 .where((a) => a.isFeatured)
                 .toList()
@@ -240,7 +271,7 @@ class _AirportListScreenState extends State<AirportListScreen> {
           ),
         ];
       }
-      if (_scope == _Scope.saved) {
+      if (savedScope) {
         return [
           FEmptyResult(
             icon: PhosphorIconsFill.bookmarkSimple,
@@ -272,6 +303,9 @@ class _AirportListScreenState extends State<AirportListScreen> {
 
     final limit = searching ? items.length : _shown.clamp(0, items.length);
     final shown = items.take(limit).toList();
+    // Звезда что-то значит, только когда рядом есть строки без неё.
+    final starred =
+        items.any((a) => a.isFeatured) && items.any((a) => !a.isFeatured);
     return [
       Row(
         children: [
@@ -302,7 +336,7 @@ class _AirportListScreenState extends State<AirportListScreen> {
         if (i != 0) const SizedBox(height: 9),
         AirportRow(
           airport: shown[i],
-          saved: shown[i].isFeatured,
+          saved: starred && shown[i].isFeatured,
           onTap: () => _openAirport(shown[i]),
         ),
       ],
@@ -371,9 +405,10 @@ class AirportRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = fDark(context);
+    final country = fCountry(airport.countryCode, airport.country);
     final place = [
       if ((airport.city ?? '').isNotEmpty) airport.city,
-      if ((airport.country ?? '').isNotEmpty) airport.country,
+      if ((country ?? '').isNotEmpty) country,
     ].whereType<String>().join(', ');
     final flag = fFlag(airport.countryCode);
     return FCard(

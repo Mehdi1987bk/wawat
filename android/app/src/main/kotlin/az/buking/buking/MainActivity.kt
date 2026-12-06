@@ -3,6 +3,7 @@ package az.buking.buking
 import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -12,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
+import android.telephony.euicc.EuiccManager
 import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -76,6 +78,20 @@ class MainActivity: FlutterActivity() {
             }
         }
 
+        // Поддержка eSIM устройством (lib/screens/esim/esim_device.dart, §10.1):
+        // нужна, чтобы решить, показывать ли экран 8. Покупку не блокирует.
+        // «Открыть настройки SIM» ведёт на системный экран установки eSIM.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            ESIM_DEVICE_CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "supportsEsim" -> result.success(deviceSupportsEsim())
+                "openSimSettings" -> result.success(openEsimSettings())
+                else -> result.notImplemented()
+            }
+        }
+
         // Обновление «по воздуху» (lib/ota_update_prompt.dart) включается только
         // после холодного старта: поднимаем приложение заново и гасим процесс.
         MethodChannel(
@@ -119,6 +135,37 @@ class MainActivity: FlutterActivity() {
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                 .setData(Uri.fromParts("package", packageName, null))
         )
+        for (intent in candidates) {
+            try {
+                startActivity(intent)
+                return true
+            } catch (e: ActivityNotFoundException) {
+                // Нет такого экрана — пробуем следующий.
+            }
+        }
+        return false
+    }
+
+    /// True when this phone has a usable embedded SIM (Android 9+ EuiccManager).
+    /// Below API 28 there is no API, so we return false → экран 8 (нет eSIM).
+    private fun deviceSupportsEsim(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        return try {
+            (getSystemService(Context.EUICC_SERVICE) as? EuiccManager)?.isEnabled == true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /// Opens the system eSIM / SIM screen. Tries the dedicated embedded-SIM
+    /// manager first (Android 9+), then plain wireless settings. False when the
+    /// device has neither — the QR + manual codes stay on the app screen.
+    private fun openEsimSettings(): Boolean {
+        val candidates = mutableListOf<Intent>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            candidates.add(Intent(EuiccManager.ACTION_MANAGE_EMBEDDED_SUBSCRIPTIONS))
+        }
+        candidates.add(Intent(Settings.ACTION_WIRELESS_SETTINGS))
         for (intent in candidates) {
             try {
                 startActivity(intent)
@@ -189,5 +236,6 @@ class MainActivity: FlutterActivity() {
         private const val NOTIFICATION_SETTINGS_CHANNEL =
             "az.buking.buking/notification_settings"
         private const val APP_RESTART_CHANNEL = "az.buking.buking/app_restart"
+        private const val ESIM_DEVICE_CHANNEL = "az.buking.buking/esim_device"
     }
 }

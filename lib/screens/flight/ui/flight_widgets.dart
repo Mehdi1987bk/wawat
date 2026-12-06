@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../presentation/resourses/theme_colors.dart';
@@ -699,11 +700,64 @@ class FSegment extends StatelessWidget {
 }
 
 /// `.mbar` + `.mchip` — панель разделов модуля на корневых экранах.
-class FChipBar extends StatelessWidget {
+///
+/// Разделов пять, на экран целиком они не влезают. Поэтому панель сама
+/// доезжает до открытого раздела: иначе «Daha çox» на своём же экране
+/// оставался за правым краем, а «İzləmə» — прижатым к нему.
+class FChipBar extends StatefulWidget {
   const FChipBar({super.key, required this.items, required this.activeIndex});
 
   final List<FChipBarItem> items;
   final int activeIndex;
+
+  @override
+  State<FChipBar> createState() => _FChipBarState();
+}
+
+class _FChipBarState extends State<FChipBar> {
+  final _scroll = ScrollController();
+  final _activeKey = GlobalKey();
+
+  List<FChipBarItem> get items => widget.items;
+  int get activeIndex => widget.activeIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealActive();
+  }
+
+  @override
+  void didUpdateWidget(FChipBar old) {
+    super.didUpdateWidget(old);
+    if (old.activeIndex != widget.activeIndex) _revealActive();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Ставит открытый раздел по центру панели, насколько пускают края.
+  ///
+  /// Не `Scrollable.ensureVisible`: тот крутит и все прокрутки выше, то есть
+  /// дёрнул бы вертикально сам экран.
+  void _revealActive() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final box = _activeKey.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) return;
+      final viewport = RenderAbstractViewport.maybeOf(box);
+      if (viewport == null) return;
+      final position = _scroll.position;
+      final target = viewport
+          .getOffsetToReveal(box, .5)
+          .offset
+          .clamp(position.minScrollExtent, position.maxScrollExtent);
+      if ((target - position.pixels).abs() > .5) _scroll.jumpTo(target);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -715,12 +769,14 @@ class FChipBar extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: SingleChildScrollView(
+        controller: _scroll,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
             for (var i = 0; i < items.length; i++)
               Padding(
+                key: i == activeIndex ? _activeKey : null,
                 padding: EdgeInsets.only(right: i == items.length - 1 ? 0 : 6),
                 child: _chip(d, items[i], i == activeIndex),
               ),
@@ -789,7 +845,8 @@ class FEqualRow extends StatelessWidget {
       );
 }
 
-/// `.tiles` / `.tile` — сетка переходов 2×N.
+/// `.tiles` / `.tile` — сетка переходов 2×N. Плитка с [FTile.wide] занимает
+/// строку целиком, а не половину с пустым местом справа.
 class FTileGrid extends StatelessWidget {
   const FTileGrid({super.key, required this.tiles});
 
@@ -798,9 +855,17 @@ class FTileGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
-    for (var i = 0; i < tiles.length; i += 2) {
+    var i = 0;
+    while (i < tiles.length) {
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
       final left = tiles[i];
-      final right = i + 1 < tiles.length ? tiles[i + 1] : null;
+      if (left.wide) {
+        rows.add(SizedBox(width: double.infinity, child: left));
+        i += 1;
+        continue;
+      }
+      final next = i + 1 < tiles.length ? tiles[i + 1] : null;
+      final right = next != null && !next.wide ? next : null;
       rows.add(FEqualRow(
         children: [
           Expanded(child: left),
@@ -808,7 +873,7 @@ class FTileGrid extends StatelessWidget {
           Expanded(child: right ?? const SizedBox.shrink()),
         ],
       ));
-      if (i + 2 < tiles.length) rows.add(const SizedBox(height: 10));
+      i += right == null ? 1 : 2;
     }
     return Column(mainAxisSize: MainAxisSize.min, children: rows);
   }
@@ -1225,9 +1290,15 @@ class FHeroSearchField extends StatelessWidget {
                 color: Colors.white,
                 letterSpacing: uppercase ? 1.1 : null,
               ),
+              // Рамка и фон — у контейнера выше. Тёмная тема приложения
+              // задаёт полям свою заливку и рамки, без явного отказа от них
+              // внутри поля рисовалось второе поле.
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 11),
                 hintText: hint,
                 hintStyle: TextStyle(

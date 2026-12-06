@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../presentation/resourses/theme_colors.dart';
+import '../../data/flight_auth.dart';
 import '../../data/flight_envelope.dart';
 import '../../data/flight_error.dart';
 import '../../data/flight_link_store.dart';
@@ -137,15 +138,17 @@ class _MapRadarScreenState extends State<MapRadarScreen>
           ? ft('radar_estimated_title', 'Təxmini radar')
           : ft('radar_title', 'Radar'),
       section: widget.estimatedOnly ? null : FlightSection.map,
+      // Пока рейсов нет, фильтровать нечего — воронка только сбивает.
       actions: [
-        FSkyAction(
-          icon: PhosphorIconsBold.funnel,
-          active: _prefs.filtered,
-          onTap: () => FlightNav.push(
-            context,
-            MapFiltersScreen(flights: _data.flights),
+        if (_data.flights.isNotEmpty)
+          FSkyAction(
+            icon: PhosphorIconsBold.funnel,
+            active: _prefs.filtered,
+            onTap: () => FlightNav.push(
+              context,
+              MapFiltersScreen(flights: _data.flights),
+            ),
           ),
-        ),
       ],
       stale: fStaleLineText(_data.meta ?? FlightMeta.empty),
       onRefresh: _load,
@@ -196,7 +199,45 @@ class _MapRadarScreenState extends State<MapRadarScreen>
     ];
   }
 
+  /// Пустой радар — заглушка поверх пустой карты мира: так сразу видно, что
+  /// это карта и что на ней появится.
   Widget _empty() {
+    final d = fDark(context);
+    final screen = cScreen(d);
+    return FMapFrame(
+      height: 420,
+      map: FFlightMap(
+        // Центр — наш регион, масштаб — весь Старый Свет.
+        center: const LatLng(38, 45),
+        zoom: 1.6,
+        minZoom: 1,
+        fitPoints: false,
+        tiles: _prefs.tiles,
+        labels: false,
+      ),
+      corners: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    screen.withValues(alpha: .45),
+                    screen.withValues(alpha: .85),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(child: Center(child: _emptyState())),
+      ],
+    );
+  }
+
+  Widget _emptyState() {
     final signedIn = _data.signedIn;
     return FStateBlock(
       icon: PhosphorIconsFill.airplaneTilt,
@@ -214,11 +255,21 @@ class _MapRadarScreenState extends State<MapRadarScreen>
               'Giriş etsən, izlədiyin uçuşlar xəritədə görünəcək.',
             ),
       actions: [
-        FSecondaryButton(
-          label: ft('radar_to_watch', 'İzləməyə keç'),
-          icon: PhosphorIconsBold.bellRinging,
-          onTap: () => FlightNav.push(context, const WatchCenterScreen()),
-        ),
+        // Гостю текст обещает «войди — и рейсы появятся», значит и кнопка —
+        // вход, а не переход к слежению, где его встретит тот же вход.
+        if (signedIn)
+          FPrimaryButton(
+            label: ft('radar_to_watch', 'İzləməyə keç'),
+            icon: PhosphorIconsBold.bellRinging,
+            onTap: () => FlightNav.push(context, const WatchCenterScreen()),
+          )
+        else
+          FPrimaryButton(
+            label: ft('sign_in', 'Daxil ol'),
+            icon: PhosphorIconsBold.signIn,
+            onTap: () =>
+                FlightAuth.present(context, onDone: () => _load(force: true)),
+          ),
       ],
     );
   }

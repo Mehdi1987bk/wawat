@@ -6,6 +6,7 @@ import '../../data/flight_error.dart';
 import '../../data/flight_local_store.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
+import '../../flight_countries.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
@@ -156,7 +157,7 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
-            [summary.city, summary.country]
+            [summary.city, fCountry(summary.countryCode, summary.country)]
                 .whereType<String>()
                 .where((e) => e.isNotEmpty)
                 .join(' · '),
@@ -182,9 +183,9 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
                   foreground: FT.heroBadgeFg(FTone.info),
                   fontSize: 9.5,
                 ),
-              if (airport.timeZone != null)
+              if (_zoneLabel(airport) case final zone?)
                 FBadge(
-                  airport.timeZone!,
+                  zone,
                   background: FT.heroBadgeBg(FTone.info),
                   foreground: FT.heroBadgeFg(FTone.info),
                   fontSize: 9.5,
@@ -202,6 +203,23 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
     final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(value);
     if (match == null) return value;
     return '${match.group(1)!.padLeft(2, '0')}:${match.group(2)}';
+  }
+
+  /// «UTC+4» вместо «Asia/Baku»: смещение берём из `local_time`
+  /// («…T02:08:58+04:00») — его посчитал сервер. Нет смещения — показываем
+  /// имя пояса как есть.
+  String? _zoneLabel(Airport airport) {
+    final local = airport.localTime;
+    final match = local == null
+        ? null
+        : RegExp(r'(Z|([+-])(\d{2}):?(\d{2}))$').firstMatch(local.trim());
+    if (match == null) return airport.timeZone;
+    if (match.group(1) == 'Z') return 'UTC';
+    final hours = int.parse(match.group(3)!);
+    final minutes = int.parse(match.group(4)!);
+    if (hours == 0 && minutes == 0) return 'UTC';
+    final tail = minutes == 0 ? '' : ':${match.group(4)}';
+    return 'UTC${match.group(2)}$hours$tail';
   }
 
   List<Widget> _body(Airport? airport) {
@@ -320,8 +338,8 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
 
   Widget _identityCard(Airport airport) {
     final summary = airport.summary;
-    final country = summary.country;
     final countryCode = summary.countryCode;
+    final country = fCountry(countryCode, summary.country);
     return FCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,15 +392,16 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
     );
   }
 
-  /// Код континента приходит двумя буквами.
-  String _continent(String code) => switch (code.toUpperCase()) {
-        'AS' => ft('continent_as', 'Asiya'),
-        'EU' => ft('continent_eu', 'Avropa'),
-        'AF' => ft('continent_af', 'Afrika'),
-        'NA' => ft('continent_na', 'Şimali Amerika'),
-        'SA' => ft('continent_sa', 'Cənubi Amerika'),
-        'OC' => ft('continent_oc', 'Okeaniya'),
-        'AN' => ft('continent_an', 'Antarktida'),
+  /// Континент приходит то кодом («AS»), то английским словом («Asia») —
+  /// понимаем оба, иначе на экране оставалось «Asia».
+  String _continent(String code) => switch (code.trim().toUpperCase()) {
+        'AS' || 'ASIA' => ft('continent_as', 'Asiya'),
+        'EU' || 'EUROPE' => ft('continent_eu', 'Avropa'),
+        'AF' || 'AFRICA' => ft('continent_af', 'Afrika'),
+        'NA' || 'NORTH AMERICA' => ft('continent_na', 'Şimali Amerika'),
+        'SA' || 'SOUTH AMERICA' => ft('continent_sa', 'Cənubi Amerika'),
+        'OC' || 'OCEANIA' => ft('continent_oc', 'Okeaniya'),
+        'AN' || 'ANTARCTICA' => ft('continent_an', 'Antarktida'),
         _ => code,
       };
 
@@ -393,6 +412,9 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
     void add(IconData icon, String title, String? hint, String? url) {
       if (url == null || url.isEmpty) return;
       rows.add(FListRow(
+        // Внутри FGroupCard: без своей рамки, иначе у каждой строки
+        // появлялась вторая карточка поверх общей.
+        flat: true,
         icon: icon,
         title: title,
         subtitle: hint,

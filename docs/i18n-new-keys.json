@@ -1503,51 +1503,51 @@
     "key": "country.azerbaijan",
     "group": "country",
     "az": "Azərbaycan",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
+    "en": "Azerbaijan",
+    "ru": "Азербайджан",
+    "tr": "Azerbaycan",
+    "ua": "Азербайджан",
+    "es": "Azerbaiyán"
   },
   {
     "key": "country.germany",
     "group": "country",
     "az": "Almaniya",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
+    "en": "Germany",
+    "ru": "Германия",
+    "tr": "Almanya",
+    "ua": "Німеччина",
+    "es": "Alemania"
   },
   {
     "key": "country.russia",
     "group": "country",
     "az": "Rusiya",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
+    "en": "Russia",
+    "ru": "Россия",
+    "tr": "Rusya",
+    "ua": "Росія",
+    "es": "Rusia"
   },
   {
     "key": "country.turkey",
     "group": "country",
     "az": "Türkiyə",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
+    "en": "Türkiye",
+    "ru": "Турция",
+    "tr": "Türkiye",
+    "ua": "Туреччина",
+    "es": "Turquía"
   },
   {
     "key": "country.uae",
     "group": "country",
     "az": "BƏƏ",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
+    "en": "UAE",
+    "ru": "ОАЭ",
+    "tr": "BAE",
+    "ua": "ОАЕ",
+    "es": "EAU"
   },
   {
     "key": "courier.default_name",
@@ -5460,16 +5460,6 @@
     "es": ""
   },
   {
-    "key": "flight.distance_approx",
-    "group": "flight",
-    "az": "Təxmini uçuş vaxtı",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
     "key": "flight.distance_change",
     "group": "flight",
     "az": "Limanı dəyiş",
@@ -5523,16 +5513,6 @@
     "key": "flight.distance_from_row",
     "group": "flight",
     "az": "Haradan",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.distance_great_circle",
-    "group": "flight",
-    "az": "Böyük dairə məsafəsi",
     "en": "",
     "ru": "",
     "tr": "",
@@ -6948,6 +6928,16 @@
     "tr": "",
     "ua": "",
     "es": ""
+  },
+  {
+    "key": "flight.gdelay_unmeasured_line",
+    "group": "flight",
+    "az": "Daha {n} limanda gecikmə ölçülməyib",
+    "en": "Delays not measured at {n} more airports",
+    "ru": "Ещё в {n} аэропортах задержка не измерена",
+    "tr": "Diğer {n} havalimanında gecikme ölçülmedi",
+    "ua": "Ще в {n} аеропортах затримку не виміряно",
+    "es": "En {n} aeropuertos más no se midió el retraso"
   },
   {
     "key": "flight.gdelay_world",
@@ -8423,16 +8413,6 @@
     "key": "flight.more_airports_empty",
     "group": "flight",
     "az": "seçilmiş liman yoxdur",
-    "en": "",
-    "ru": "",
-    "tr": "",
-    "ua": "",
-    "es": ""
-  },
-  {
-    "key": "flight.more_footer",
-    "group": "flight",
-    "az": "Uçuş məlumatı: AeroDataBox · xəritə: Esri, OpenStreetMap",
     "en": "",
     "ru": "",
     "tr": "",
@@ -16628,5 +16608,795 @@
     "tr": "Ödeme sağlayıcısı henüz bağlı değil.",
     "ua": "Платіжний провайдер ще не підключений.",
     "es": "El proveedor de pago aún no está conectado."
+  },
+  {
+    "key": "country.ukraine",
+    "group": "country",
+    "az": "Ukrayna",
+    "en": "Ukraine",
+    "ru": "Украина",
+    "tr": "Ukrayna",
+    "ua": "Україна",
+    "es": "Ucrania"
+  },
+  {
+    "key": "country.georgia",
+    "group": "country",
+    "az": "Gürcüstan",
+    "en": "Georgia",
+    "ru": "Грузия",
+    "tr": "Gürcistan",
+    "ua": "Грузія",
+    "es": "Georgia"
+  },
+  {
+    "key": "country.kazakhstan",
+    "group": "country",
+    "az": "Qazaxıstan",
+    "en": "Kazakhstan",
+    "ru": "Казахстан",
+    "tr": "Kazakistan",
+    "ua": "Казахстан",
+    "es": "Kazajistán"
+  },
+  {
+    "key": "country.uzbekistan",
+    "group": "country",
+    "az": "Özbəkistan",
+    "en": "Uzbekistan",
+    "ru": "Узбекистан",
+    "tr": "Özbekistan",
+    "ua": "Узбекистан",
+    "es": "Uzbekistán"
+  },
+  {
+    "key": "country.turkmenistan",
+    "group": "country",
+    "az": "Türkmənistan",
+    "en": "Turkmenistan",
+    "ru": "Туркменистан",
+    "tr": "Türkmenistan",
+    "ua": "Туркменістан",
+    "es": "Turkmenistán"
+  },
+  {
+    "key": "country.kyrgyzstan",
+    "group": "country",
+    "az": "Qırğızıstan",
+    "en": "Kyrgyzstan",
+    "ru": "Киргизия",
+    "tr": "Kırgızistan",
+    "ua": "Киргизстан",
+    "es": "Kirguistán"
+  },
+  {
+    "key": "country.tajikistan",
+    "group": "country",
+    "az": "Tacikistan",
+    "en": "Tajikistan",
+    "ru": "Таджикистан",
+    "tr": "Tacikistan",
+    "ua": "Таджикистан",
+    "es": "Tayikistán"
+  },
+  {
+    "key": "country.belarus",
+    "group": "country",
+    "az": "Belarus",
+    "en": "Belarus",
+    "ru": "Беларусь",
+    "tr": "Belarus",
+    "ua": "Білорусь",
+    "es": "Bielorrusia"
+  },
+  {
+    "key": "country.moldova",
+    "group": "country",
+    "az": "Moldova",
+    "en": "Moldova",
+    "ru": "Молдова",
+    "tr": "Moldova",
+    "ua": "Молдова",
+    "es": "Moldavia"
+  },
+  {
+    "key": "country.armenia",
+    "group": "country",
+    "az": "Ermənistan",
+    "en": "Armenia",
+    "ru": "Армения",
+    "tr": "Ermenistan",
+    "ua": "Вірменія",
+    "es": "Armenia"
+  },
+  {
+    "key": "country.mongolia",
+    "group": "country",
+    "az": "Monqolustan",
+    "en": "Mongolia",
+    "ru": "Монголия",
+    "tr": "Moğolistan",
+    "ua": "Монголія",
+    "es": "Mongolia"
+  },
+  {
+    "key": "country.iran",
+    "group": "country",
+    "az": "İran",
+    "en": "Iran",
+    "ru": "Иран",
+    "tr": "İran",
+    "ua": "Іран",
+    "es": "Irán"
+  },
+  {
+    "key": "country.iraq",
+    "group": "country",
+    "az": "İraq",
+    "en": "Iraq",
+    "ru": "Ирак",
+    "tr": "Irak",
+    "ua": "Ірак",
+    "es": "Irak"
+  },
+  {
+    "key": "country.syria",
+    "group": "country",
+    "az": "Suriya",
+    "en": "Syria",
+    "ru": "Сирия",
+    "tr": "Suriye",
+    "ua": "Сирія",
+    "es": "Siria"
+  },
+  {
+    "key": "country.saudi_arabia",
+    "group": "country",
+    "az": "Səudiyyə Ərəbistanı",
+    "en": "Saudi Arabia",
+    "ru": "Саудовская Аравия",
+    "tr": "Suudi Arabistan",
+    "ua": "Саудівська Аравія",
+    "es": "Arabia Saudí"
+  },
+  {
+    "key": "country.qatar",
+    "group": "country",
+    "az": "Qətər",
+    "en": "Qatar",
+    "ru": "Катар",
+    "tr": "Katar",
+    "ua": "Катар",
+    "es": "Catar"
+  },
+  {
+    "key": "country.kuwait",
+    "group": "country",
+    "az": "Küveyt",
+    "en": "Kuwait",
+    "ru": "Кувейт",
+    "tr": "Kuveyt",
+    "ua": "Кувейт",
+    "es": "Kuwait"
+  },
+  {
+    "key": "country.bahrain",
+    "group": "country",
+    "az": "Bəhreyn",
+    "en": "Bahrain",
+    "ru": "Бахрейн",
+    "tr": "Bahreyn",
+    "ua": "Бахрейн",
+    "es": "Baréin"
+  },
+  {
+    "key": "country.oman",
+    "group": "country",
+    "az": "Oman",
+    "en": "Oman",
+    "ru": "Оман",
+    "tr": "Umman",
+    "ua": "Оман",
+    "es": "Omán"
+  },
+  {
+    "key": "country.jordan",
+    "group": "country",
+    "az": "İordaniya",
+    "en": "Jordan",
+    "ru": "Иордания",
+    "tr": "Ürdün",
+    "ua": "Йорданія",
+    "es": "Jordania"
+  },
+  {
+    "key": "country.israel",
+    "group": "country",
+    "az": "İsrail",
+    "en": "Israel",
+    "ru": "Израиль",
+    "tr": "İsrail",
+    "ua": "Ізраїль",
+    "es": "Israel"
+  },
+  {
+    "key": "country.lebanon",
+    "group": "country",
+    "az": "Livan",
+    "en": "Lebanon",
+    "ru": "Ливан",
+    "tr": "Lübnan",
+    "ua": "Ліван",
+    "es": "Líbano"
+  },
+  {
+    "key": "country.egypt",
+    "group": "country",
+    "az": "Misir",
+    "en": "Egypt",
+    "ru": "Египет",
+    "tr": "Mısır",
+    "ua": "Єгипет",
+    "es": "Egipto"
+  },
+  {
+    "key": "country.morocco",
+    "group": "country",
+    "az": "Mərakeş",
+    "en": "Morocco",
+    "ru": "Марокко",
+    "tr": "Fas",
+    "ua": "Марокко",
+    "es": "Marruecos"
+  },
+  {
+    "key": "country.tunisia",
+    "group": "country",
+    "az": "Tunis",
+    "en": "Tunisia",
+    "ru": "Тунис",
+    "tr": "Tunus",
+    "ua": "Туніс",
+    "es": "Túnez"
+  },
+  {
+    "key": "country.algeria",
+    "group": "country",
+    "az": "Əlcəzair",
+    "en": "Algeria",
+    "ru": "Алжир",
+    "tr": "Cezayir",
+    "ua": "Алжир",
+    "es": "Argelia"
+  },
+  {
+    "key": "country.south_africa",
+    "group": "country",
+    "az": "Cənubi Afrika",
+    "en": "South Africa",
+    "ru": "ЮАР",
+    "tr": "Güney Afrika",
+    "ua": "ПАР",
+    "es": "Sudáfrica"
+  },
+  {
+    "key": "country.united_kingdom",
+    "group": "country",
+    "az": "Böyük Britaniya",
+    "en": "United Kingdom",
+    "ru": "Великобритания",
+    "tr": "Birleşik Krallık",
+    "ua": "Велика Британія",
+    "es": "Reino Unido"
+  },
+  {
+    "key": "country.france",
+    "group": "country",
+    "az": "Fransa",
+    "en": "France",
+    "ru": "Франция",
+    "tr": "Fransa",
+    "ua": "Франція",
+    "es": "Francia"
+  },
+  {
+    "key": "country.italy",
+    "group": "country",
+    "az": "İtaliya",
+    "en": "Italy",
+    "ru": "Италия",
+    "tr": "İtalya",
+    "ua": "Італія",
+    "es": "Italia"
+  },
+  {
+    "key": "country.spain",
+    "group": "country",
+    "az": "İspaniya",
+    "en": "Spain",
+    "ru": "Испания",
+    "tr": "İspanya",
+    "ua": "Іспанія",
+    "es": "España"
+  },
+  {
+    "key": "country.portugal",
+    "group": "country",
+    "az": "Portuqaliya",
+    "en": "Portugal",
+    "ru": "Португалия",
+    "tr": "Portekiz",
+    "ua": "Португалія",
+    "es": "Portugal"
+  },
+  {
+    "key": "country.netherlands",
+    "group": "country",
+    "az": "Niderland",
+    "en": "Netherlands",
+    "ru": "Нидерланды",
+    "tr": "Hollanda",
+    "ua": "Нідерланди",
+    "es": "Países Bajos"
+  },
+  {
+    "key": "country.belgium",
+    "group": "country",
+    "az": "Belçika",
+    "en": "Belgium",
+    "ru": "Бельгия",
+    "tr": "Belçika",
+    "ua": "Бельгія",
+    "es": "Bélgica"
+  },
+  {
+    "key": "country.luxembourg",
+    "group": "country",
+    "az": "Lüksemburq",
+    "en": "Luxembourg",
+    "ru": "Люксембург",
+    "tr": "Lüksemburg",
+    "ua": "Люксембург",
+    "es": "Luxemburgo"
+  },
+  {
+    "key": "country.switzerland",
+    "group": "country",
+    "az": "İsveçrə",
+    "en": "Switzerland",
+    "ru": "Швейцария",
+    "tr": "İsviçre",
+    "ua": "Швейцарія",
+    "es": "Suiza"
+  },
+  {
+    "key": "country.austria",
+    "group": "country",
+    "az": "Avstriya",
+    "en": "Austria",
+    "ru": "Австрия",
+    "tr": "Avusturya",
+    "ua": "Австрія",
+    "es": "Austria"
+  },
+  {
+    "key": "country.ireland",
+    "group": "country",
+    "az": "İrlandiya",
+    "en": "Ireland",
+    "ru": "Ирландия",
+    "tr": "İrlanda",
+    "ua": "Ірландія",
+    "es": "Irlanda"
+  },
+  {
+    "key": "country.iceland",
+    "group": "country",
+    "az": "İslandiya",
+    "en": "Iceland",
+    "ru": "Исландия",
+    "tr": "İzlanda",
+    "ua": "Ісландія",
+    "es": "Islandia"
+  },
+  {
+    "key": "country.sweden",
+    "group": "country",
+    "az": "İsveç",
+    "en": "Sweden",
+    "ru": "Швеция",
+    "tr": "İsveç",
+    "ua": "Швеція",
+    "es": "Suecia"
+  },
+  {
+    "key": "country.norway",
+    "group": "country",
+    "az": "Norveç",
+    "en": "Norway",
+    "ru": "Норвегия",
+    "tr": "Norveç",
+    "ua": "Норвегія",
+    "es": "Noruega"
+  },
+  {
+    "key": "country.denmark",
+    "group": "country",
+    "az": "Danimarka",
+    "en": "Denmark",
+    "ru": "Дания",
+    "tr": "Danimarka",
+    "ua": "Данія",
+    "es": "Dinamarca"
+  },
+  {
+    "key": "country.finland",
+    "group": "country",
+    "az": "Finlandiya",
+    "en": "Finland",
+    "ru": "Финляндия",
+    "tr": "Finlandiya",
+    "ua": "Фінляндія",
+    "es": "Finlandia"
+  },
+  {
+    "key": "country.estonia",
+    "group": "country",
+    "az": "Estoniya",
+    "en": "Estonia",
+    "ru": "Эстония",
+    "tr": "Estonya",
+    "ua": "Естонія",
+    "es": "Estonia"
+  },
+  {
+    "key": "country.latvia",
+    "group": "country",
+    "az": "Latviya",
+    "en": "Latvia",
+    "ru": "Латвия",
+    "tr": "Letonya",
+    "ua": "Латвія",
+    "es": "Letonia"
+  },
+  {
+    "key": "country.lithuania",
+    "group": "country",
+    "az": "Litva",
+    "en": "Lithuania",
+    "ru": "Литва",
+    "tr": "Litvanya",
+    "ua": "Литва",
+    "es": "Lituania"
+  },
+  {
+    "key": "country.poland",
+    "group": "country",
+    "az": "Polşa",
+    "en": "Poland",
+    "ru": "Польша",
+    "tr": "Polonya",
+    "ua": "Польща",
+    "es": "Polonia"
+  },
+  {
+    "key": "country.czechia",
+    "group": "country",
+    "az": "Çexiya",
+    "en": "Czechia",
+    "ru": "Чехия",
+    "tr": "Çekya",
+    "ua": "Чехія",
+    "es": "Chequia"
+  },
+  {
+    "key": "country.slovakia",
+    "group": "country",
+    "az": "Slovakiya",
+    "en": "Slovakia",
+    "ru": "Словакия",
+    "tr": "Slovakya",
+    "ua": "Словаччина",
+    "es": "Eslovaquia"
+  },
+  {
+    "key": "country.hungary",
+    "group": "country",
+    "az": "Macarıstan",
+    "en": "Hungary",
+    "ru": "Венгрия",
+    "tr": "Macaristan",
+    "ua": "Угорщина",
+    "es": "Hungría"
+  },
+  {
+    "key": "country.slovenia",
+    "group": "country",
+    "az": "Sloveniya",
+    "en": "Slovenia",
+    "ru": "Словения",
+    "tr": "Slovenya",
+    "ua": "Словенія",
+    "es": "Eslovenia"
+  },
+  {
+    "key": "country.croatia",
+    "group": "country",
+    "az": "Xorvatiya",
+    "en": "Croatia",
+    "ru": "Хорватия",
+    "tr": "Hırvatistan",
+    "ua": "Хорватія",
+    "es": "Croacia"
+  },
+  {
+    "key": "country.serbia",
+    "group": "country",
+    "az": "Serbiya",
+    "en": "Serbia",
+    "ru": "Сербия",
+    "tr": "Sırbistan",
+    "ua": "Сербія",
+    "es": "Serbia"
+  },
+  {
+    "key": "country.montenegro",
+    "group": "country",
+    "az": "Monteneqro",
+    "en": "Montenegro",
+    "ru": "Черногория",
+    "tr": "Karadağ",
+    "ua": "Чорногорія",
+    "es": "Montenegro"
+  },
+  {
+    "key": "country.romania",
+    "group": "country",
+    "az": "Rumıniya",
+    "en": "Romania",
+    "ru": "Румыния",
+    "tr": "Romanya",
+    "ua": "Румунія",
+    "es": "Rumania"
+  },
+  {
+    "key": "country.bulgaria",
+    "group": "country",
+    "az": "Bolqarıstan",
+    "en": "Bulgaria",
+    "ru": "Болгария",
+    "tr": "Bulgaristan",
+    "ua": "Болгарія",
+    "es": "Bulgaria"
+  },
+  {
+    "key": "country.greece",
+    "group": "country",
+    "az": "Yunanıstan",
+    "en": "Greece",
+    "ru": "Греция",
+    "tr": "Yunanistan",
+    "ua": "Греція",
+    "es": "Grecia"
+  },
+  {
+    "key": "country.cyprus",
+    "group": "country",
+    "az": "Kipr",
+    "en": "Cyprus",
+    "ru": "Кипр",
+    "tr": "Kıbrıs",
+    "ua": "Кіпр",
+    "es": "Chipre"
+  },
+  {
+    "key": "country.malta",
+    "group": "country",
+    "az": "Malta",
+    "en": "Malta",
+    "ru": "Мальта",
+    "tr": "Malta",
+    "ua": "Мальта",
+    "es": "Malta"
+  },
+  {
+    "key": "country.usa",
+    "group": "country",
+    "az": "ABŞ",
+    "en": "USA",
+    "ru": "США",
+    "tr": "ABD",
+    "ua": "США",
+    "es": "EE. UU."
+  },
+  {
+    "key": "country.canada",
+    "group": "country",
+    "az": "Kanada",
+    "en": "Canada",
+    "ru": "Канада",
+    "tr": "Kanada",
+    "ua": "Канада",
+    "es": "Canadá"
+  },
+  {
+    "key": "country.mexico",
+    "group": "country",
+    "az": "Meksika",
+    "en": "Mexico",
+    "ru": "Мексика",
+    "tr": "Meksika",
+    "ua": "Мексика",
+    "es": "México"
+  },
+  {
+    "key": "country.brazil",
+    "group": "country",
+    "az": "Braziliya",
+    "en": "Brazil",
+    "ru": "Бразилия",
+    "tr": "Brezilya",
+    "ua": "Бразилія",
+    "es": "Brasil"
+  },
+  {
+    "key": "country.argentina",
+    "group": "country",
+    "az": "Argentina",
+    "en": "Argentina",
+    "ru": "Аргентина",
+    "tr": "Arjantin",
+    "ua": "Аргентина",
+    "es": "Argentina"
+  },
+  {
+    "key": "country.china",
+    "group": "country",
+    "az": "Çin",
+    "en": "China",
+    "ru": "Китай",
+    "tr": "Çin",
+    "ua": "Китай",
+    "es": "China"
+  },
+  {
+    "key": "country.hong_kong",
+    "group": "country",
+    "az": "Honkonq",
+    "en": "Hong Kong",
+    "ru": "Гонконг",
+    "tr": "Hong Kong",
+    "ua": "Гонконг",
+    "es": "Hong Kong"
+  },
+  {
+    "key": "country.japan",
+    "group": "country",
+    "az": "Yaponiya",
+    "en": "Japan",
+    "ru": "Япония",
+    "tr": "Japonya",
+    "ua": "Японія",
+    "es": "Japón"
+  },
+  {
+    "key": "country.south_korea",
+    "group": "country",
+    "az": "Cənubi Koreya",
+    "en": "South Korea",
+    "ru": "Южная Корея",
+    "tr": "Güney Kore",
+    "ua": "Південна Корея",
+    "es": "Corea del Sur"
+  },
+  {
+    "key": "country.india",
+    "group": "country",
+    "az": "Hindistan",
+    "en": "India",
+    "ru": "Индия",
+    "tr": "Hindistan",
+    "ua": "Індія",
+    "es": "India"
+  },
+  {
+    "key": "country.pakistan",
+    "group": "country",
+    "az": "Pakistan",
+    "en": "Pakistan",
+    "ru": "Пакистан",
+    "tr": "Pakistan",
+    "ua": "Пакистан",
+    "es": "Pakistán"
+  },
+  {
+    "key": "country.afghanistan",
+    "group": "country",
+    "az": "Əfqanıstan",
+    "en": "Afghanistan",
+    "ru": "Афганистан",
+    "tr": "Afganistan",
+    "ua": "Афганістан",
+    "es": "Afganistán"
+  },
+  {
+    "key": "country.sri_lanka",
+    "group": "country",
+    "az": "Şri-Lanka",
+    "en": "Sri Lanka",
+    "ru": "Шри-Ланка",
+    "tr": "Sri Lanka",
+    "ua": "Шрі-Ланка",
+    "es": "Sri Lanka"
+  },
+  {
+    "key": "country.maldives",
+    "group": "country",
+    "az": "Maldiv adaları",
+    "en": "Maldives",
+    "ru": "Мальдивы",
+    "tr": "Maldivler",
+    "ua": "Мальдіви",
+    "es": "Maldivas"
+  },
+  {
+    "key": "country.thailand",
+    "group": "country",
+    "az": "Tailand",
+    "en": "Thailand",
+    "ru": "Таиланд",
+    "tr": "Tayland",
+    "ua": "Таїланд",
+    "es": "Tailandia"
+  },
+  {
+    "key": "country.vietnam",
+    "group": "country",
+    "az": "Vyetnam",
+    "en": "Vietnam",
+    "ru": "Вьетнам",
+    "tr": "Vietnam",
+    "ua": "В'єтнам",
+    "es": "Vietnam"
+  },
+  {
+    "key": "country.malaysia",
+    "group": "country",
+    "az": "Malayziya",
+    "en": "Malaysia",
+    "ru": "Малайзия",
+    "tr": "Malezya",
+    "ua": "Малайзія",
+    "es": "Malasia"
+  },
+  {
+    "key": "country.singapore",
+    "group": "country",
+    "az": "Sinqapur",
+    "en": "Singapore",
+    "ru": "Сингапур",
+    "tr": "Singapur",
+    "ua": "Сінгапур",
+    "es": "Singapur"
+  },
+  {
+    "key": "country.indonesia",
+    "group": "country",
+    "az": "İndoneziya",
+    "en": "Indonesia",
+    "ru": "Индонезия",
+    "tr": "Endonezya",
+    "ua": "Індонезія",
+    "es": "Indonesia"
+  },
+  {
+    "key": "country.australia",
+    "group": "country",
+    "az": "Avstraliya",
+    "en": "Australia",
+    "ru": "Австралия",
+    "tr": "Avustralya",
+    "ua": "Австралія",
+    "es": "Australia"
   }
 ]

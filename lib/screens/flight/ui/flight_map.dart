@@ -309,17 +309,10 @@ class _FFlightMapState extends State<FFlightMap> {
                         ),
                     ],
                   ),
+                if (widget.labels && widget.airports.isNotEmpty)
+                  _AirportLabelLayer(airports: widget.airports, dark: d),
                 MarkerLayer(
                   markers: [
-                    for (final a in widget.airports)
-                      if (a.code != null && widget.labels)
-                        Marker(
-                          point: a.point,
-                          width: 54,
-                          height: 16,
-                          alignment: const Alignment(.55, 1.9),
-                          child: _AirportLabel(code: a.code!, dark: d),
-                        ),
                     for (final p in widget.planes)
                       Marker(
                         point: p.point,
@@ -385,6 +378,47 @@ class _FFlightMapState extends State<FFlightMap> {
         ],
       ),
     );
+  }
+}
+
+/// Подписи кодов без наложений.
+///
+/// Точки приходят в порядке важности (так их передаёт экран), и подпись
+/// получает первая; соседняя, что легла бы поверх, прячется. Считается по
+/// текущему кадру, поэтому при приближении спрятанные подписи возвращаются.
+/// Без этого на карте задержек по миру VKO, KUF, UFA и TJM слипались в одно
+/// пятно «KUFA».
+class _AirportLabelLayer extends StatelessWidget {
+  const _AirportLabelLayer({required this.airports, required this.dark});
+
+  final List<FMapAirport> airports;
+  final bool dark;
+
+  /// Размер текста подписи: 10 пт жирным, около 7 пт на букву.
+  static const _lineHeight = 13.0;
+  static double _width(String code) => code.length * 7.0 + 4;
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context);
+    final placed = <Rect>[];
+    final markers = <Marker>[];
+    for (final a in airports) {
+      final code = a.code;
+      if (code == null || code.isEmpty) continue;
+      final at = camera.projectAtZoom(a.point);
+      final box = Rect.fromLTWH(at.dx, at.dy, _width(code), _lineHeight);
+      if (placed.any(box.overlaps)) continue;
+      placed.add(box);
+      markers.add(Marker(
+        point: a.point,
+        width: 54,
+        height: 16,
+        alignment: const Alignment(.55, 1.9),
+        child: _AirportLabel(code: code, dark: dark),
+      ));
+    }
+    return MarkerLayer(markers: markers);
   }
 }
 

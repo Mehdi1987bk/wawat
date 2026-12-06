@@ -6,6 +6,7 @@ import '../../data/flight_error.dart';
 import '../../data/flight_location.dart';
 import '../../data/flight_repository.dart';
 import '../../data/models/airport.dart';
+import '../../flight_countries.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
@@ -158,7 +159,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
     }
     final nearest = _airports.isEmpty ? null : _airports.first;
     final city = nearest?.city;
-    final country = nearest?.country;
+    final country = fCountry(nearest?.countryCode, nearest?.country);
     if (city == null) return ft('nearby_title', 'Yaxınlıqda');
     return country == null ? city : '$city, $country';
   }

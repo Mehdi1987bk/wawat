@@ -22,6 +22,7 @@ import 'watch_item_screen.dart';
 import 'watch_new_screen.dart';
 import 'watch_route_new_screen.dart';
 import 'watch_settings_screen.dart';
+import 'watch_signin_screen.dart';
 
 /// `watch/center` и `watch/empty` — всё, что человек отслеживает.
 ///
@@ -183,9 +184,13 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
 
   List<Widget> _body() {
     if (!_signedIn) {
+      // «Войдите» уже сказано в синем заголовке — здесь объясняем, зачем.
       return [
-        FSignInRequired(
-          onSignIn: () => FlightAuth.present(context, onDone: () => _load()),
+        const WatchBenefitsCard(),
+        FPrimaryButton(
+          label: ft('sign_in', 'Daxil ol'),
+          icon: PhosphorIconsBold.signIn,
+          onTap: () => FlightAuth.present(context, onDone: () => _load()),
         ),
       ];
     }

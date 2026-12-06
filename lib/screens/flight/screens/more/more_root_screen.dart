@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../presentation/resourses/theme_colors.dart';
 import '../../data/flight_auth.dart';
 import '../../data/flight_local_store.dart';
 import '../../data/flight_repository.dart';
@@ -70,7 +69,6 @@ class _MoreRootScreenState extends State<MoreRootScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final d = fDark(context);
     return FlightScaffold(
       title: ft('more_title', 'Daha çox'),
       section: FlightSection.more,
@@ -178,22 +176,6 @@ class _MoreRootScreenState extends State<MoreRootScreen> {
                   ),
                 ),
               ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
-              child: Text(
-                ft(
-                  'more_footer',
-                  'Uçuş məlumatı: AeroDataBox · xəritə: Esri, OpenStreetMap',
-                ),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  height: 1.5,
-                  color: cText3(d),
-                ),
-              ),
             ),
           ],
         ),

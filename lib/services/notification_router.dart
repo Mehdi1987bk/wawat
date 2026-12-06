@@ -5,6 +5,7 @@ import '../data/network/response/user.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../main.dart';
 import '../screens/chat/chat/chat_conversation_screen.dart';
+import '../screens/esim/screens/esim_detail_screen.dart';
 import '../screens/flight/data/models/flight.dart';
 import '../screens/flight/flight_text.dart';
 import '../screens/flight/screens/flight/flight_card_screen.dart';
@@ -112,6 +113,18 @@ void openNotification(
         identity: number == null
             ? 'notifications'
             : 'flight:$number:$flightDate:${extra('departure_code') ?? ''}',
+      );
+      break;
+    case 'esim':
+      // Пуши eSIM (esim_ready, esim_low_data) открывают карточку eSIM —
+      // экран 15 с жёлтым блоком экрана 16, если трафика мало.
+      final esimId = id ?? extra('esim_id');
+      _push(
+        nav,
+        esimId == null
+            ? NotificationScreen()
+            : EsimDetailScreen(esimId: esimId),
+        identity: esimId == null ? 'notifications' : 'esim:$esimId',
       );
       break;
     case 'review':

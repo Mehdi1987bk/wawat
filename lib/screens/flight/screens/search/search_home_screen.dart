@@ -14,6 +14,7 @@ import '../../data/models/aircraft.dart';
 import '../../data/models/airport.dart';
 import '../../data/models/flight.dart';
 import '../../data/models/flight_watch.dart';
+import '../../flight_countries.dart';
 import '../../flight_routes.dart';
 import '../../flight_shell.dart';
 import '../../flight_text.dart';
@@ -246,7 +247,11 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
               ),
               const SizedBox(height: 14),
             ],
+            // Ключ обязателен: на втором символе заголовок над полем исчезает,
+            // и без ключа Flutter пересоздаёт поле заново — фокус теряется,
+            // клавиатура закрывается посреди набора.
             FHeroSearchField(
+              key: const ValueKey('flight-search-field'),
               controller: _controller,
               hint: ft('search_hint', 'J2 78 · 4K-AZ81 · GYD'),
               autofocus: widget.autofocus,
@@ -611,7 +616,7 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
                 subtitle: [
                   airport.icao,
                   airport.city,
-                  airport.country,
+                  fCountry(airport.countryCode, airport.country),
                 ].whereType<String>().join(' · '),
                 trailing: FBadge(
                   ft('search_badge_airport', 'Liman'),
@@ -697,7 +702,10 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
         kind: FlightRecentKind.airport,
         value: airport.code,
         title: '${airport.code} — ${airport.name ?? airport.code}',
-        subtitle: [airport.city, airport.country]
+        subtitle: [
+          airport.city,
+          fCountry(airport.countryCode, airport.country),
+        ]
             .whereType<String>()
             .join(', '),
       ),

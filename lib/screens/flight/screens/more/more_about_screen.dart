@@ -45,9 +45,10 @@ class MoreAboutScreen extends StatelessWidget {
                     'töhfəsidir.',
               ),
             ),
-            _block(
-              context,
-              text: ft(
+            // Оговорка, а не раздел: серое пояснение со значком, как на
+            // других экранах радара, а не третья карточка без заголовка.
+            FInfoNote(
+              ft(
                 'about_disclaimer',
                 'Uçuş vaxtları hava limanlarının öz məlumatına əsaslanır və '
                     'dəyişə bilər. Rəsmi məlumat üçün aviaşirkətə müraciət et.',

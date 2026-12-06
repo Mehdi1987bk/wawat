@@ -99,16 +99,22 @@ class FlightScaffold extends StatelessWidget {
             centerTitle: false,
             titleSpacing: 0,
             toolbarHeight: 52,
+            // Align держит кружок 36×36: без него AppBar растягивает его на
+            // всю ширину слота, и заголовок встаёт к стрелке вплотную.
+            // Слот = 16 слева + 36 кружок + 12 до заголовка.
             leading: canBack
                 ? Padding(
                     padding: const EdgeInsets.only(left: 16),
-                    child: _round(
-                      backIcon,
-                      onBack ?? () => Navigator.of(context).maybePop(),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _round(
+                        backIcon,
+                        onBack ?? () => Navigator.of(context).maybePop(),
+                      ),
                     ),
                   )
                 : const SizedBox(width: 16),
-            leadingWidth: canBack ? 60 : 16,
+            leadingWidth: canBack ? 64 : 16,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,

@@ -35,54 +35,7 @@ class WatchSignInScreen extends StatelessWidget {
       slivers: [
         FlightBody(
           children: [
-            FCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FCardTitle(ft('watch_signin_what', 'İzləmə nə verir')),
-                  FListRow(
-                    flat: true,
-                    icon: PhosphorIconsFill.arrowsClockwise,
-                    title: ft('watch_signin_status', 'Status dəyişəndə'),
-                    subtitle: ft(
-                      'watch_signin_status_hint',
-                      'uçdu · endi · ləğv · yönləndirildi',
-                    ),
-                    showCaret: false,
-                  ),
-                  FListRow(
-                    flat: true,
-                    icon: PhosphorIconsFill.clockCountdown,
-                    title: ft('watch_signin_time', 'Vaxt dəyişəndə'),
-                    subtitle: ft(
-                      'watch_signin_time_hint',
-                      '5 dəqiqədən çox fərq olanda',
-                    ),
-                    showCaret: false,
-                  ),
-                  FListRow(
-                    flat: true,
-                    icon: PhosphorIconsFill.doorOpen,
-                    title: ft('watch_signin_gate', 'Qapı və terminal'),
-                    subtitle: ft(
-                      'watch_signin_gate_hint',
-                      'dəyişiklik elan olunanda',
-                    ),
-                    showCaret: false,
-                  ),
-                  FListRow(
-                    flat: true,
-                    icon: PhosphorIconsFill.suitcaseRolling,
-                    title: ft('watch_signin_belt', 'Baqaj lenti'),
-                    subtitle: ft(
-                      'watch_signin_belt_hint',
-                      'lent nömrəsi məlum olanda',
-                    ),
-                    showCaret: false,
-                  ),
-                ],
-              ),
-            ),
+            const WatchBenefitsCard(),
             FPrimaryButton(
               label: ft('sign_in', 'Daxil ol'),
               icon: PhosphorIconsBold.signIn,
@@ -103,4 +56,63 @@ class WatchSignInScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// «İzləmə nə verir» — что приходит, когда рейс на слежении.
+///
+/// Показывается гостю и здесь, и в разделе «İzləmə»: там раньше стоял
+/// общий блок «войдите», который повторял синий заголовок слово в слово
+/// и оставлял пустой половину экрана.
+class WatchBenefitsCard extends StatelessWidget {
+  const WatchBenefitsCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => FCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FCardTitle(ft('watch_signin_what', 'İzləmə nə verir')),
+            FListRow(
+              flat: true,
+              icon: PhosphorIconsFill.arrowsClockwise,
+              title: ft('watch_signin_status', 'Status dəyişəndə'),
+              subtitle: ft(
+                'watch_signin_status_hint',
+                'uçdu · endi · ləğv · yönləndirildi',
+              ),
+              showCaret: false,
+            ),
+            FListRow(
+              flat: true,
+              icon: PhosphorIconsFill.clockCountdown,
+              title: ft('watch_signin_time', 'Vaxt dəyişəndə'),
+              subtitle: ft(
+                'watch_signin_time_hint',
+                '5 dəqiqədən çox fərq olanda',
+              ),
+              showCaret: false,
+            ),
+            FListRow(
+              flat: true,
+              icon: PhosphorIconsFill.doorOpen,
+              title: ft('watch_signin_gate', 'Qapı və terminal'),
+              subtitle: ft(
+                'watch_signin_gate_hint',
+                'dəyişiklik elan olunanda',
+              ),
+              showCaret: false,
+            ),
+            FListRow(
+              flat: true,
+              icon: PhosphorIconsFill.suitcaseRolling,
+              title: ft('watch_signin_belt', 'Baqaj lenti'),
+              subtitle: ft(
+                'watch_signin_belt_hint',
+                'lent nömrəsi məlum olanda',
+              ),
+              showCaret: false,
+            ),
+          ],
+        ),
+      );
 }

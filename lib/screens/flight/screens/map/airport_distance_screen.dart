@@ -50,6 +50,11 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
   String? _from;
   String? _to;
 
+  /// Город под кодом в поле сверху. Берётся из выбранного в списке порта;
+  /// если код пришёл снаружи — из ответа расстояния (см. [_cityOf]).
+  String? _fromCity;
+  String? _toCity;
+
   AirportDistance? _distance;
   FlightError? _error;
   String? _stale;
@@ -94,14 +99,23 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
   Future<void> _pick({required bool departure}) async {
     final picked = await FlightNav.push<AirportSummary>(
       context,
-      const AirportListScreen(picker: true),
+      AirportListScreen(
+        picker: true,
+        // Список говорит, какой порт выбираем, а не общее «Hava limanları».
+        title: departure
+            ? ft('distance_pick_from', 'Gediş limanını seç')
+            : ft('distance_pick_to', 'Çatma limanını seç'),
+      ),
     );
     if (!mounted || picked == null) return;
+    final city = _nonEmpty(picked.city) ?? _nonEmpty(picked.name);
     setState(() {
       if (departure) {
         _from = picked.code.toUpperCase();
+        _fromCity = city;
       } else {
         _to = picked.code.toUpperCase();
+        _toCity = city;
       }
       _distance = null;
     });
@@ -114,9 +128,23 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
       final from = _from;
       _from = _to;
       _to = from;
+      final fromCity = _fromCity;
+      _fromCity = _toCity;
+      _toCity = fromCity;
       _distance = null;
     });
     _load();
+  }
+
+  static String? _nonEmpty(String? value) =>
+      value == null || value.trim().isEmpty ? null : value.trim();
+
+  /// Город для поля сверху: выбранный в списке, иначе из ответа расстояния.
+  String? _cityOf({required bool departure}) {
+    final picked = departure ? _fromCity : _toCity;
+    if (picked != null) return picked;
+    final ref = departure ? _distance?.from : _distance?.to;
+    return _nonEmpty(ref?.municipality) ?? _nonEmpty(ref?.name);
   }
 
   @override
@@ -133,6 +161,7 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
               child: _heroCode(
                 label: ft('distance_from', 'HARADAN'),
                 code: _from,
+                city: _cityOf(departure: true),
                 onTap: () => _pick(departure: true),
               ),
             ),
@@ -161,6 +190,7 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
               child: _heroCode(
                 label: ft('distance_to', 'HARAYA'),
                 code: _to,
+                city: _cityOf(departure: false),
                 onTap: () => _pick(departure: false),
               ),
             ),
@@ -184,8 +214,27 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
   Widget _heroCode({
     required String label,
     required String? code,
+    required String? city,
     required VoidCallback onTap,
   }) {
+    // Моноширинный шрифт — только у самого кода; «Seç» обычным шрифтом,
+    // иначе подсказка выглядит как код аэропорта.
+    final codeStyle = code == null
+        ? TextStyle(
+            fontSize: 20,
+            height: 1.15,
+            fontWeight: FontWeight.w600,
+            color: FT.onHero(.6),
+          )
+        : const TextStyle(
+            fontSize: 21,
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .4,
+            fontFamily: 'monospace',
+            fontFamilyFallback: ['Menlo', 'Courier'],
+            color: Colors.white,
+          );
     return InkWell(
       onTap: onTap,
       borderRadius: FT.rField,
@@ -213,14 +262,20 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
               code ?? ft('distance_choose', 'Seç'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              style: codeStyle,
+            ),
+            const SizedBox(height: 2),
+            // Строка есть всегда (пустая, пока города нет), чтобы оба поля
+            // были одной высоты.
+            Text(
+              code == null ? ' ' : (city ?? ' '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 21,
-                height: 1.1,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .4,
-                fontFamily: 'monospace',
-                fontFamilyFallback: const ['Menlo', 'Courier'],
-                color: code == null ? FT.onHero(.6) : Colors.white,
+                fontSize: 11.5,
+                height: 1.2,
+                fontWeight: FontWeight.w500,
+                color: FT.onHero(.7),
               ),
             ),
           ],
@@ -312,28 +367,22 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: _stat(
-              value: distance.approxFlightTime ?? '—',
+              value: _flightTime(distance.approxFlightTime),
               unit: ft('distance_time', 'uçuş vaxtı'),
             ),
           ),
         ],
       ),
+      // Километры и время уже стоят на плитках выше — здесь только то,
+      // чего на них нет.
       FCard(
         child: Column(
           children: [
-            FRow(
-              ft('distance_great_circle', 'Böyük dairə məsafəsi'),
-              value: fKm(distance.km),
-            ),
             FRow(
               ft('distance_miles', 'Mil ilə'),
               value: distance.mile == null
                   ? '—'
                   : '${fNum(distance.mile!)} ${ft('unit_mile', 'mil')}',
-            ),
-            FRow(
-              ft('distance_approx', 'Təxmini uçuş vaxtı'),
-              value: _flightTime(distance.approxFlightTime),
             ),
             FRow(
               ft('distance_from_row', 'Haradan'),
@@ -421,13 +470,14 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
     );
   }
 
-  /// `2:55` разбирается в «2 saat 55 dəqiqə», но если формат другой — строка
-  /// показывается как пришла. Пересчёта здесь нет (§9.2).
+  /// `03:25:00` разбирается в «3 s 25 dəq» — коротко, чтобы влезло в плитку.
+  /// Если формат другой — строка показывается как пришла. Пересчёта здесь
+  /// нет (§9.2).
   String _flightTime(String? raw) {
     if (raw == null || raw.isEmpty) return '—';
     final parsed = DelaySpan.parse(raw);
     if (parsed == null) return raw;
-    return fMinutesLong(parsed.value.inMinutes);
+    return fMinutesShort(parsed.value.inMinutes);
   }
 
   /// «GYD · Bakı, Azərbaycan» — как в прототипе.

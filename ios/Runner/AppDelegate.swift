@@ -4,6 +4,7 @@ import Firebase
 import FirebaseMessaging
 import QuickLook
 import UserNotifications
+import CoreTelephony
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, MessagingDelegate {
@@ -30,6 +31,7 @@ import UserNotifications
     if let controller = window?.rootViewController as? FlutterViewController {
       listenForRestart(on: controller.binaryMessenger)
       listenForOpenChat(on: controller.binaryMessenger)
+      listenForEsimDevice(on: controller.binaryMessenger)
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -92,7 +94,32 @@ import UserNotifications
     listenForRestart(on: controller.binaryMessenger)
     openChatId = nil
     listenForOpenChat(on: controller.binaryMessenger)
+    listenForEsimDevice(on: controller.binaryMessenger)
     window.rootViewController = controller
+  }
+
+  // Поддержка eSIM устройством (lib/screens/esim/esim_device.dart, §10.1):
+  // нужна только чтобы решить, показывать ли экран 8. Покупку не блокирует.
+  private func listenForEsimDevice(on messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "az.buking.buking/esim_device", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        switch call.method {
+        case "supportsEsim":
+          // supportsEmbeddedSIM — только iOS 16+. Ниже (iPhone 7/6s/SE1) eSIM
+          // и так нет, поэтому отвечаем false → экран 8 (устройство без eSIM).
+          if #available(iOS 16.0, *) {
+            result(CTCellularPlanProvisioning().supportsEmbeddedSIM)
+          } else {
+            result(false)
+          }
+        case "openSimSettings":
+          // На iOS установка eSIM идёт через системное окно (ios_install_url),
+          // отдельных настроек SIM для стороннего приложения нет.
+          result(false)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
   }
 
   // Любое обращение к остановленному движку роняет приложение. Поэтому сначала отцепляем всё,

@@ -18,35 +18,34 @@ class FHeroIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 18, bottom: 26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    // Своих отступов нет: каждый экран сам ставит шапку в Padding(16, …),
+    // иначе заголовок уезжал правее стрелки «назад» и карточек.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 20,
+            height: 1.25,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        if (message != null) ...[
+          const SizedBox(height: 7),
           Text(
-            title,
-            style: const TextStyle(
-              fontSize: 20,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
+            message!,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              height: 1.4,
+              color: FT.onHero(.68),
             ),
           ),
-          if (message != null) ...[
-            const SizedBox(height: 7),
-            Text(
-              message!,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w500,
-                height: 1.4,
-                color: FT.onHero(.68),
-              ),
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 }
