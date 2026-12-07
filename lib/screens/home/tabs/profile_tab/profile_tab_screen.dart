@@ -20,6 +20,7 @@ import '../../../../services/notification_socket_service.dart';
 import '../../../../services/theme_manager.dart';
 import '../../../../services/wawat_content.dart';
 import '../fovorite/fovorite_offer_screen.dart';
+import '../../../esim/esim_nav.dart';
 import '../home_tab/search/search_offer_list_screen.dart';
 import '../listings/promotion/promotion_screens.dart';
 import 'faq/faq_screen.dart';
@@ -528,6 +529,11 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
                         icon: PhosphorIconsFill.medal,
                         label: _text(content, 'menu.tier_status', 'Statusum'),
                         onTap: () => _push(const TierStatusScreen()),
+                      ),
+                      _MenuRow(
+                        icon: PhosphorIconsFill.simCard,
+                        label: _text(content, 'menu.esim', 'eSIM'),
+                        onTap: () => EsimNav.open(context),
                       ),
                       _MenuRow(
                         icon: PhosphorIconsFill.note,
