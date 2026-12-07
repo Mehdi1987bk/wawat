@@ -21,6 +21,7 @@ import '../../../../services/theme_manager.dart';
 import '../../../../services/wawat_content.dart';
 import '../fovorite/fovorite_offer_screen.dart';
 import '../../../esim/esim_nav.dart';
+import '../../../esim/esim_api.dart';
 import '../home_tab/search/search_offer_list_screen.dart';
 import '../listings/promotion/promotion_screens.dart';
 import 'faq/faq_screen.dart';
@@ -68,6 +69,7 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
   late Future<WawatProfileBundle> _future;
   late Future<int> _activeDealsCountFuture;
   late Future<int> _promoActiveCountFuture;
+  late Future<bool> _esimEnabledFuture;
   String? _preferredLocaleOverride;
   WawatProfileBundle? _lastBundle;
 
@@ -77,6 +79,18 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
     _future = _load();
     _activeDealsCountFuture = _loadActiveDealsCount();
     _promoActiveCountFuture = _loadPromoActiveCount();
+    _esimEnabledFuture = _loadEsimEnabled();
+  }
+
+  // §3/§4: вход в магазин eSIM показываем, только если магазин включён
+  // (`GET /esim/config` → enabled). Кэш на сессию; при выключенном магазине
+  // или ошибке — вход прячем. «Мои eSIM» доступны по пушам и deep link.
+  Future<bool> _loadEsimEnabled({bool force = false}) async {
+    try {
+      return (await EsimConfigStore.instance.ensure(force: force)).enabled;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -143,6 +157,7 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
       _future = _load();
       _activeDealsCountFuture = _loadActiveDealsCount();
       _promoActiveCountFuture = _loadPromoActiveCount();
+      _esimEnabledFuture = _loadEsimEnabled();
     });
   }
 
@@ -152,6 +167,7 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
       _future = bundleFuture;
       _activeDealsCountFuture = _loadActiveDealsCount();
       _promoActiveCountFuture = _loadPromoActiveCount();
+      _esimEnabledFuture = _loadEsimEnabled(force: true);
     });
     try {
       await bundleFuture;
@@ -530,10 +546,18 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
                         label: _text(content, 'menu.tier_status', 'Statusum'),
                         onTap: () => _push(const TierStatusScreen()),
                       ),
-                      _MenuRow(
-                        icon: PhosphorIconsFill.simCard,
-                        label: _text(content, 'menu.esim', 'eSIM'),
-                        onTap: () => EsimNav.open(context),
+                      FutureBuilder<bool>(
+                        future: _esimEnabledFuture,
+                        builder: (context, snapshot) {
+                          if (snapshot.data != true) {
+                            return const SizedBox.shrink();
+                          }
+                          return _MenuRow(
+                            icon: PhosphorIconsFill.simCard,
+                            label: _text(content, 'menu.esim', 'eSIM'),
+                            onTap: () => EsimNav.open(context),
+                          );
+                        },
                       ),
                       _MenuRow(
                         icon: PhosphorIconsFill.note,

@@ -221,23 +221,35 @@ class _EsimHomeScreenState extends State<EsimHomeScreen> {
       ];
     }
     if (_error != null) {
+      // §4: закрытый магазин (403 FEATURE_DISABLED) — это не сбой сети.
+      // Показываем «магазин закрыт», а не «проверь интернет», и без «Повторить».
+      final disabled = _error!.isFeatureDisabled;
       return [
         Padding(
           padding: const EdgeInsets.only(top: 24),
-          child: FStateBlock(
-            icon: PhosphorIconsFill.wifiSlash,
-            tone: FTone.bad,
-            title: et('esim.error.load_title', 'Paketləri yükləmək olmadı'),
-            message: et('esim.error.load_body',
-                'İnternet bağlantını yoxla və yenidən cəhd et.'),
-            actions: [
-              FPrimaryButton(
-                label: et('esim.error.retry', 'Yenidən cəhd et'),
-                icon: PhosphorIconsBold.arrowsClockwise,
-                onTap: _load,
-              ),
-            ],
-          ),
+          child: disabled
+              ? FStateBlock(
+                  icon: PhosphorIconsFill.storefront,
+                  tone: FTone.info,
+                  title: et('esim.disabled_title', 'eSIM mağazası bağlıdır'),
+                  message:
+                      et('esim.disabled', 'eSIM mağazası hazırda bağlıdır.'),
+                )
+              : FStateBlock(
+                  icon: PhosphorIconsFill.wifiSlash,
+                  tone: FTone.bad,
+                  title:
+                      et('esim.error.load_title', 'Paketləri yükləmək olmadı'),
+                  message: et('esim.error.load_body',
+                      'İnternet bağlantını yoxla və yenidən cəhd et.'),
+                  actions: [
+                    FPrimaryButton(
+                      label: et('esim.error.retry', 'Yenidən cəhd et'),
+                      icon: PhosphorIconsBold.arrowsClockwise,
+                      onTap: _load,
+                    ),
+                  ],
+                ),
         ),
       ];
     }
