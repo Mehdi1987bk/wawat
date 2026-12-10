@@ -169,8 +169,9 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
         ],
         const SizedBox(height: 14),
         _paymentMethod(d),
-        const SizedBox(height: 14),
-        _promo(d, q),
+        // Промокод скрыт — на eSIM промокодов не будет (2026-12-10).
+        // const SizedBox(height: 14),
+        // _promo(d, q),
         const SizedBox(height: 14),
         _terms(d),
       ],
@@ -307,6 +308,8 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
         ],
       );
 
+  // Пока не используется: блок промокода скрыт на экране заказа (2026-12-10).
+  // ignore: unused_element
   Widget _promo(bool d, EsimQuote q) {
     final promo = q.promo;
     final applied = promo != null && promo.applicable;
