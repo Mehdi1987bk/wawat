@@ -1,13 +1,3 @@
-// Демо правила верификации без сервера.
-//
-//   fvm flutter run -t lib/dev_verification_gate.dart
-//
-// Подставной сервер отвечает так, как описано в задании: `me` с
-// `verification_required` / `verification_status`, `403
-// VERIFICATION_REQUIRED` на запись, `can_send_message` /
-// `send_block_reason` в разговоре, `awaiting_counterparty_verification` в
-// карточках сделки. Запросы идут через настоящий `CallInterceptor`, так
-// что шторку открывает тот же код, что и в приложении.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -151,15 +141,11 @@ class _DevHomeState extends State<_DevHome> {
     if (mounted) setState(() {});
   }
 
-  /// Сервер поменял состояние — приложение узнаёт о нём так же, как при
-  /// возврате на передний план: перечитывает `me`.
   void _changeServer(VoidCallback change) {
     change();
     unawaited(VerificationGate.instance.refresh());
   }
 
-  /// Три записи разом (как при быстром тапе по разным кнопкам) — шторка
-  /// должна открыться одна.
   Future<void> _threeParallel() async {
     await Future.wait([
       _dio.post<Object?>('$baseUrl/listings', data: const {}),
@@ -302,19 +288,15 @@ class _DevButton extends StatelessWidget {
   }
 }
 
-/// Сервер по заданию «Правило верификации».
 class _FakeServer extends ChangeNotifier implements HttpClientAdapter {
   bool ruleOn = true;
   String status = VerificationStatus.none;
 
-  /// Разговор с активной сделкой — исключение: писать можно.
   bool activeDeal = false;
 
   final List<String> journal = [];
   final Map<String, List<Map<String, dynamic>>> _messages = {};
 
-  /// Чат «403 на отправку»: первый ответ со списком — до включения
-  /// правила (полей нет), отправка уже упирается в 403.
   final Set<String> _staleChats = {};
   int _nextId = 1;
 

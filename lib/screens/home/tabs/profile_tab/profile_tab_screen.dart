@@ -515,7 +515,6 @@ class _ProfileTabScreenState extends State<ProfileTabScreen>
                     content: content,
                     onTap: () => _push(PublicProfileScreen(userId: user.id)),
                   ),
-                  // Правило верификации: пока не пускает — карточка вверху.
                   const Padding(
                     padding: EdgeInsets.fromLTRB(12, 4, 12, 0),
                     child: VerificationRequiredCard(),

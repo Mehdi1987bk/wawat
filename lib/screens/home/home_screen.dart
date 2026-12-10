@@ -83,14 +83,11 @@ class _HomeScreenState extends BaseState<HomeScreen, HomeBloc> {
                   return;
                 }
                 final isLogged = await sl.get<AuthRepository>().isLogged();
-                // Раздел рейсов открыт и гостю: вход нужен только подпискам,
-                // и о нём просит уже сам раздел. Вкладка билетов — тоже.
                 if ((index != 0 && index != 1 && index != 5 && index != 6) &&
                     !isLogged) {
                   return AuthModalUtils.showAuthRequiredModal(context);
                 }
                 if (index == 2) {
-                  // Правило верификации: без неё форму не открываем.
                   if (!mounted ||
                       blockedByVerification(context,
                           hint: VerificationHint.listing)) {
@@ -157,8 +154,6 @@ class __TabsState extends State<_Tabs> {
       const SizedBox.shrink(),
       ChatListScreen(key: _chatKey),
       ProfileTabScreen(key: _profileKey),
-      // Раздел рейсов — обычная вкладка: свой корневой экран без стрелки
-      // назад, внутренние экраны открываются поверх, как везде.
       const FlightHomeScreen(asTab: true),
       const TicketsTabScreen(),
     ];

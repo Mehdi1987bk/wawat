@@ -17,7 +17,6 @@ import 'esim_my_screen.dart';
 import 'esim_search_screen.dart';
 import 'esim_topup_screen.dart';
 
-/// Экран 1 — главная eSIM (магазин). Экран 2 — её загрузка и ошибка.
 class EsimHomeScreen extends StatefulWidget {
   const EsimHomeScreen({super.key});
 
@@ -32,7 +31,6 @@ class _EsimHomeScreenState extends State<EsimHomeScreen> {
 
   _Tab _tab = _Tab.countries;
 
-  // Шапка видна сразу; грузится только содержимое под ней.
   bool _loading = true;
   EsimApiError? _error;
 
@@ -221,8 +219,6 @@ class _EsimHomeScreenState extends State<EsimHomeScreen> {
       ];
     }
     if (_error != null) {
-      // §4: закрытый магазин (403 FEATURE_DISABLED) — это не сбой сети.
-      // Показываем «магазин закрыт», а не «проверь интернет», и без «Повторить».
       final disabled = _error!.isFeatureDisabled;
       return [
         Padding(
@@ -429,8 +425,6 @@ class _EsimHomeScreenState extends State<EsimHomeScreen> {
             color: e.usage.low ? FT.warn(d) : FT.brand,
           ),
           const SizedBox(height: 14),
-          // Кнопки друг под другом во всю ширину: «Mənim eSIM-lərim» в азер-
-          // байджанском не влезает в половину строки рядом с «Paketi artır».
           if (e.canTopUp) ...[
             SizedBox(
               width: double.infinity,

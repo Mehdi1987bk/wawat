@@ -317,8 +317,6 @@ class ChatConversationBloc extends BaseBloc {
     _typing.onInput(value);
   }
 
-  /// Сервер разрешает писать (`can_send_message`). Пока разговор не
-  /// пришёл — разрешает.
   bool get canSendMessage => _conversationSubject.value?.canSendMessage != false;
 
   Future<void> stopTyping() async => _typing.stop();
@@ -326,7 +324,6 @@ class ChatConversationBloc extends BaseBloc {
   Future<void> _sendTyping(bool typing) async {
     final conversationId = _conversationId;
     if (conversationId == null || _optionalPaused) return;
-    // Писать нельзя — и «печатает…» не шлём.
     if (typing && !canSendMessage) return;
     try {
       await _chatApi.sendTyping(conversationId, typing: typing);
@@ -560,10 +557,6 @@ class ChatConversationBloc extends BaseBloc {
     }
   }
 
-  /// `403 VERIFICATION_REQUIRED` на отправку: пузырь убирается без
-  /// «Повторить» (повтор упрётся в то же правило), шторку уже открыл
-  /// перехватчик, вместо поля ввода — плашка. Разговор перечитывается,
-  /// чтобы взять серверные `can_send_message` / `send_block_reason`.
   void _rejectedByVerification(_PendingMessage pending) {
     _pendingMessages.remove(pending.localId);
     _removeMessage(pending.localId);
@@ -684,8 +677,6 @@ class ChatConversationBloc extends BaseBloc {
       message =
           await _chatApi.shipmentAction(shipmentId, endpoint, body: body);
     } catch (_) {
-      // 409 COUNTERPARTY_NOT_VERIFIED и прочие отказы: карточка могла
-      // устареть — перечитать её, ошибку покажет экран.
       _loadedShipmentSignatures.remove(shipmentId);
       unawaited(_quietRefresh());
       rethrow;

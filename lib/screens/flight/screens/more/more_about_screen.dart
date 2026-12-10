@@ -6,11 +6,6 @@ import '../../flight_text.dart';
 import '../../ui/flight_states.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `more/about` — откуда берутся данные.
-///
-/// Запросов нет: экран статический. Он закрывает условие поставщиков —
-/// данные о рейсах подписаны AeroDataBox, подложка карты — Esri и
-/// OpenStreetMap (§9.9).
 class MoreAboutScreen extends StatelessWidget {
   const MoreAboutScreen({super.key});
 
@@ -45,8 +40,6 @@ class MoreAboutScreen extends StatelessWidget {
                     'töhfəsidir.',
               ),
             ),
-            // Оговорка, а не раздел: серое пояснение со значком, как на
-            // других экранах радара, а не третья карточка без заголовка.
             FInfoNote(
               ft(
                 'about_disclaimer',

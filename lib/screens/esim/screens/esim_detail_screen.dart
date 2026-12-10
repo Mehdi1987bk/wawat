@@ -15,7 +15,6 @@ import '../esim_text.dart';
 import '../ui/esim_widgets.dart';
 import 'esim_topup_screen.dart';
 
-/// Экран 15 / 16 — остаток и срок eSIM, «мало осталось» / «закончилось».
 class EsimDetailScreen extends StatefulWidget {
   const EsimDetailScreen({super.key, required this.esimId});
 

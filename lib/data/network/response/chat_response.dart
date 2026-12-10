@@ -225,11 +225,8 @@ class ChatCard {
   final List<DealAction> actions;
   final Map<String, dynamic> payload;
 
-  /// Правило верификации: другая сторона не верифицирована, принять
-  /// предложение пока нельзя — у отвечающего остаётся только «Отклонить».
   final bool awaitingCounterpartyVerification;
 
-  /// `is_awaiting_me` карточки, если сервер его прислал: отвечать мне.
   final bool? isAwaitingMe;
 
   const ChatCard({
@@ -494,11 +491,8 @@ class Conversation {
   final bool isBlockedByOther;
   final String? lastMessageAt;
 
-  /// Можно ли мне писать в этот разговор (`can_send_message`). Нет поля —
-  /// старый сервер или правило выключено: писать можно.
   final bool canSendMessage;
 
-  /// Почему нельзя: `blocked` или `verification_required`.
   final String? sendBlockReason;
 
   static const blockReasonBlocked = 'blocked';
@@ -540,16 +534,12 @@ class Conversation {
     );
   }
 
-  /// Писать нельзя из-за правила верификации.
   bool get isVerificationBlocked =>
       !canSendMessage && sendBlockReason == blockReasonVerification;
 
-  /// Писать нельзя, потому что разговор заблокирован (сервер так сказал).
   bool get isSendBlocked =>
       !canSendMessage && sendBlockReason == blockReasonBlocked;
 
-  /// Тот же разговор с другим правом писать — после `403` на отправку,
-  /// пока свежий разговор ещё не пришёл.
   Conversation withSendBlock(String? reason) => Conversation(
         id: id,
         user: user,
@@ -736,8 +726,6 @@ class ShipmentData {
   final String? expiresAt;
   final String? createdAt;
 
-  /// Правило верификации: другая сторона не верифицирована — отвечающему
-  /// доступен только `decline`.
   final bool awaitingCounterpartyVerification;
 
   const ShipmentData({

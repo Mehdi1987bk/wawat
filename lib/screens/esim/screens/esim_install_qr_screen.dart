@@ -13,14 +13,11 @@ import '../data/esim_models.dart';
 import '../esim_text.dart';
 import '../ui/esim_widgets.dart';
 
-/// Экран 13 — QR-код и ручной ввод. Кнопок/иконок «Поделиться» нет; QR
-/// сохраняется в галерею.
 class EsimInstallQrScreen extends StatefulWidget {
   const EsimInstallQrScreen({super.key, required this.esim, this.oldIos = false});
 
   final Esim esim;
 
-  /// iOS < 17.4: сверху блок `old_ios`, одно касание недоступно.
   final bool oldIos;
 
   @override
@@ -30,7 +27,7 @@ class EsimInstallQrScreen extends StatefulWidget {
 class _EsimInstallQrScreenState extends State<EsimInstallQrScreen> {
   static const _channel = MethodChannel('az.buking.buking/esim_device');
 
-  int _tab = 0; // 0 — QR, 1 — вручную
+  int _tab = 0;
   bool _saving = false;
 
   EsimInstall get _install => widget.esim.install!;
@@ -184,7 +181,6 @@ class _EsimInstallQrScreenState extends State<EsimInstallQrScreen> {
                 shown: apn,
                 copyValue: apn,
               ),
-            // Полная строка LPA — её часто просят Android при ручном вводе.
             EsimCopyRow(
               label: 'LPA',
               shown: _install.lpa,
@@ -217,13 +213,11 @@ class _EsimInstallQrScreenState extends State<EsimInstallQrScreen> {
       final data = await painter.toImageData(600);
       if (data == null) throw 'render';
       final bytes = data.buffer.asUint8List();
-      // gal сам запросит разрешение на фото и бросит, если отказано.
       await Gal.putImageBytes(bytes, name: 'wawatair-esim-qr');
       if (mounted) {
         fToast(context, et('esim.install.copied', 'Kopyalandı'));
       }
     } catch (_) {
-      // отрисовка не удалась — у пользователя остаётся QR на экране
     } finally {
       if (mounted) setState(() => _saving = false);
     }

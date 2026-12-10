@@ -785,7 +785,6 @@ class _WawatProfileScreenState extends State<WawatProfileScreen> {
         ),
       );
     } catch (error) {
-      // 403 на новый разговор — шторка верификации уже открыта.
       if (!mounted || isVerificationGateError(error)) return;
       _toast(
         _tx(content, 'chat.open_error', 'Söhbəti açmaq alınmadı.'),

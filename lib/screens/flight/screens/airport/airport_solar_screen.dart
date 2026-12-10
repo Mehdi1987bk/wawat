@@ -15,11 +15,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `airport/solar` — солнце и девять точек дня.
-///
-/// Ответ идёт от провайдера как есть, поля остаются в camelCase
-/// (`sunElevation`, `sunAzimuth`, `dayTime`). Бейдж «GECƏ» берётся из
-/// `dayTime`, а «до рассвета столько-то» считается здесь по времени восхода.
 class AirportSolarScreen extends StatefulWidget {
   const AirportSolarScreen({super.key, this.airport, this.code});
 
@@ -67,8 +62,6 @@ class _AirportSolarScreenState extends State<AirportSolarScreen> {
     }
   }
 
-  /// Местное время лимана считает сервер — от него и отсчитываем «сколько
-  /// осталось до восхода».
   DateTime get _localNow {
     return jLocalWallClock(widget.airport?.localTime) ?? DateTime.now();
   }
@@ -177,8 +170,6 @@ class _AirportSolarScreenState extends State<AirportSolarScreen> {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  /// «gün doğuşuna 8 saat 14 dəqiqə» — в ответе этого нет, считаем сами по
-  /// ближайшей из двух точек.
   String? _untilNext(SolarInfo solar) {
     final night = solar.isNight;
     if (night == null) return null;
@@ -269,8 +260,6 @@ class _AirportSolarScreenState extends State<AirportSolarScreen> {
     ];
   }
 
-  /// Доля пройденного светового дня: 0 — рассвет, 1 — закат. Вне дня дуга
-  /// рисуется пустой.
   double _dayProgress(SolarInfo solar) {
     final sunrise = solar.sunrise;
     final sunset = solar.sunset;
@@ -296,7 +285,6 @@ class _AirportSolarScreenState extends State<AirportSolarScreen> {
       };
 }
 
-/// Дуга дня: пунктир — весь путь, сплошная — пройденная часть, круг — солнце.
 class _SunPainter extends CustomPainter {
   _SunPainter({
     required this.dark,

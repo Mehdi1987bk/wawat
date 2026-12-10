@@ -14,16 +14,10 @@ import '../../services/verification_gate.dart';
 import '../../wawat_app.dart' show navigatorKey;
 import '../home/tabs/profile_tab/verification/verification_screen.dart';
 
-/// Акцент правила верификации.
-///
-/// В задании — `#234DF1`, но все основные кнопки приложения залиты
-/// фирменным `#017BFE` ([cBrandFill]); второй синий рядом с ними выглядел бы
-/// ошибкой. Поменять на `#234DF1` — эта одна строка.
 const Color kVerifyAccent = cBrandFill;
 
 Color _accentText(bool isDark) => isDark ? WawatDark.brandText : kVerifyAccent;
 
-/// Откуда пришли в шторку: подсказка под текстом.
 enum VerificationHint { none, listing, proposal }
 
 String? _hintText(VerificationHint hint) => switch (hint) {
@@ -37,13 +31,8 @@ String? _hintText(VerificationHint hint) => switch (hint) {
 bool _sheetOpen = false;
 DateTime? _sheetClosedAt;
 
-/// Параллельные `403`, пришедшие сразу после закрытия, — это хвост той же
-/// пачки запросов, а не новое действие пользователя.
 const _repeatGrace = Duration(milliseconds: 800);
 
-/// Открыть шторку «Подтвердите аккаунт». Повторные вызовы, пока шторка
-/// открыта, ничего не делают: несколько упавших разом запросов дают одну
-/// шторку.
 Future<void> presentVerificationRequired({
   String? status,
   VerificationHint hint = VerificationHint.none,
@@ -80,24 +69,17 @@ Future<void> presentVerificationRequired({
   }
 }
 
-/// Предпроверка перед формой («Создать объявление», «Предложить»).
-/// `true` — правило не пускает, шторка уже открыта, форму не показывать.
 bool blockedByVerification(
   BuildContext context, {
   VerificationHint hint = VerificationHint.none,
 }) {
   final gate = VerificationGate.instance;
   if (!gate.required) return false;
-  // Значение могло устареть (оплатил на другом устройстве): шторка
-  // закроется сама, если свежий `me` скажет, что всё открыто.
   unawaited(gate.refresh());
   unawaited(presentVerificationRequired(hint: hint, context: context));
   return true;
 }
 
-/// Существующий экран верификации: подача документов, повторная подача
-/// или оплата — он сам выбирает по статусу заявки. После возврата `me`
-/// запрашивается заново.
 Future<void> openVerificationFlow() async {
   final nav = navigatorKey.currentState;
   if (nav == null) return;
@@ -119,7 +101,6 @@ Future<void> openVerificationFlow() async {
 
 enum _SheetResult { openVerification }
 
-/// Что показывать для статуса: текст блока и основная кнопка.
 class VerificationStatusView {
   final IconData? icon;
   final String? text;
@@ -189,8 +170,6 @@ class VerificationRequiredSheet extends StatelessWidget {
   }
 }
 
-/// Пока шторка открыта, свежий `me` мог сказать «всё открыто» (оплата,
-/// правило выключили) — тогда шторка закрывается сама.
 class _CloseWhenUnlocked extends StatefulWidget {
   final VerificationGate gate;
   final Widget child;
@@ -390,7 +369,6 @@ class _StatusBlock extends StatelessWidget {
   }
 }
 
-/// Круг 56×56 с щитом-галочкой.
 class VerificationShieldBadge extends StatelessWidget {
   final double size;
 
@@ -416,7 +394,6 @@ class VerificationShieldBadge extends StatelessWidget {
   }
 }
 
-/// Основная кнопка: во всю ширину, 52, скругление 16.
 class VerificationPrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
@@ -456,8 +433,6 @@ class VerificationPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Плашка вместо поля ввода в чате (`send_block_reason =
-/// verification_required`). Высота — как у поля ввода.
 class VerificationComposerBanner extends StatelessWidget {
   final VoidCallback? onTap;
 
@@ -537,7 +512,6 @@ class VerificationComposerBanner extends StatelessWidget {
   }
 }
 
-/// Карточка вверху профиля, пока правило не пускает.
 class VerificationRequiredCard extends StatelessWidget {
   const VerificationRequiredCard({super.key});
 
@@ -625,8 +599,6 @@ class VerificationRequiredCard extends StatelessWidget {
   }
 }
 
-/// Подсказка под предложением, когда другая сторона не верифицирована.
-/// [awaitingMe] — отвечать мне (тогда принять нельзя, только отклонить).
 class CounterpartyVerificationHint extends StatelessWidget {
   final bool awaitingMe;
   final EdgeInsetsGeometry padding;
@@ -668,8 +640,6 @@ class CounterpartyVerificationHint extends StatelessWidget {
   }
 }
 
-/// Иконка замка 16 px перед текстом кнопки, пока правило не пускает.
-/// [child] — обычная иконка кнопки.
 class VerificationLockIcon extends StatelessWidget {
   final Widget child;
   final Color? color;
@@ -685,8 +655,6 @@ class VerificationLockIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gate = VerificationGate.instance;
-    // Только иконки, которые уже есть в шрифтах выпуска: шрифт обрезается под
-    // используемые глифы, и новый глиф облачный патч (Shorebird) не довезёт.
     return ListenableBuilder(
       listenable: gate,
       builder: (context, _) => gate.required

@@ -1,7 +1,3 @@
-/// Разбор JSON модуля рейсов.
-///
-/// Сервер выбрасывает пустые ключи целиком (§7.2), поэтому везде проверяется
-/// наличие ключа, а не только значение.
 library;
 
 Map<String, dynamic>? jMap(Object? v) =>
@@ -47,8 +43,6 @@ bool jBool(Object? v) {
   return s == 'true' || s == '1';
 }
 
-/// `null`, когда ключа нет: отличается от `false` там, где отсутствие значит
-/// «неизвестно» (`departure_confirmed` у стороны без живого потока).
 bool? jBoolOrNull(Object? v) {
   if (v == null) return null;
   return jBool(v);
@@ -60,16 +54,10 @@ DateTime? jUtc(Object? v) {
   return DateTime.tryParse(s)?.toUtc();
 }
 
-/// Местное время провайдера приходит парой `{utc, local}` (§6.10, §6.12).
 String? jLocalOf(Object? v) => v is Map ? jString(v['local']) : jString(v);
 
 DateTime? jUtcOf(Object? v) => jUtc(v is Map ? v['utc'] : v);
 
-/// Настенные часы из строки вида `2026-11-09T23:33:24+04:00`.
-///
-/// `DateTime.tryParse` переводит такую строку в UTC, и `.hour` даёт 19, а не
-/// 23. Поэтому смещение отрезается: нужны именно цифры, которые показывают
-/// часы в зале аэропорта.
 DateTime? jLocalWallClock(String? raw) {
   if (raw == null) return null;
   final match = RegExp(r'^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)')
@@ -79,8 +67,6 @@ DateTime? jLocalWallClock(String? raw) {
       : DateTime.tryParse('${match.group(1)}T${match.group(2)}');
 }
 
-/// Часы аэропорта прямо сейчас. Из `local_time` берётся только смещение: сам
-/// ответ кэшируется, и время в нём отстаёт на срок жизни кэша.
 DateTime? jLocalNow(String? raw) {
   if (raw == null) return null;
   final match = RegExp(r'([+-])(\d{2}):(\d{2})$').firstMatch(raw.trim());

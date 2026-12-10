@@ -5,11 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/flight.dart';
 
-/// Что раздел помнит на самом телефоне: история поиска и выбранные аэропорты.
-///
-/// На сервере этого нет — ни истории поиска рейсов, ни избранных аэропортов
-/// в API не существует. Поэтому на экранах так и написано: «yalnız bu
-/// cihazda» (только на этом устройстве).
 class FlightLocalStore extends ChangeNotifier {
   FlightLocalStore._();
 
@@ -44,9 +39,6 @@ class FlightLocalStore extends ChangeNotifier {
   bool isSavedFlight(FlightKey key) =>
       _flights.any((entry) => entry.key == key);
 
-  /// Звёздочка в шапке карточки рейса. Избранных рейсов на сервере нет —
-  /// только на этом телефоне, поэтому и подпись такая же, как у аэропортов.
-  /// Возвращает новое состояние: добавили или убрали.
   Future<bool> toggleFlight(FlightSaved entry) async {
     final saved = isSavedFlight(entry.key);
     if (saved) {
@@ -136,21 +128,16 @@ class FlightLocalStore extends ChangeNotifier {
   }
 }
 
-/// Чем был поиск: номер рейса, аэропорт, самолёт или маршрут.
 enum FlightRecentKind { flight, airport, aircraft, route }
 
-/// Одна запись истории. Хранится ровно столько, сколько нужно, чтобы
-/// повторить переход: вид, значение и то, что было на экране.
 class FlightRecent {
   final FlightRecentKind kind;
 
-  /// Номер рейса, код аэропорта, регистрация или `GYD-IST`.
   final String value;
 
   final String title;
   final String? subtitle;
 
-  /// Дата рейса, если запись о конкретном рейсе.
   final String? date;
 
   const FlightRecent({
@@ -188,8 +175,6 @@ class FlightRecent {
   }
 }
 
-/// Отмеченный звёздочкой рейс. Хранится тройка (§4.1) и то, что нужно
-/// нарисовать строку, не спрашивая сервер.
 class FlightSaved {
   final String number;
   final String displayNumber;

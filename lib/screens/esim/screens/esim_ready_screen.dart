@@ -17,7 +17,6 @@ import '../ui/esim_widgets.dart';
 import 'esim_install_ios_screen.dart';
 import 'esim_install_qr_screen.dart';
 
-/// Экран 10 — «eSIM готова». У покупки в заказе есть `esim` с данными установки.
 class EsimReadyScreen extends StatefulWidget {
   const EsimReadyScreen({super.key, required this.order});
 

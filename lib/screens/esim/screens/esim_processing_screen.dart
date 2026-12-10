@@ -15,12 +15,8 @@ import 'esim_failed_screen.dart';
 import 'esim_my_screen.dart';
 import 'esim_ready_screen.dart';
 
-/// Сигнал экрану 7: оплата отклонена — показать лист ошибки оплаты.
 const String kEsimPaymentFailed = 'payment_failed';
 
-/// Экран 9 — «оплата принята, eSIM готовится». Опрашивает
-/// `GET /esim/orders/{id}` (§9): каждые 2 с первые 60 с, затем каждые 10 с до
-/// 5 мин. Решение об успехе — только по этому ответу, не по deep link.
 class EsimProcessingScreen extends StatefulWidget {
   const EsimProcessingScreen({super.key, required this.orderId});
 
@@ -37,7 +33,7 @@ class _EsimProcessingScreenState extends State<EsimProcessingScreen>
   final _started = DateTime.now();
 
   EsimOrder? _order;
-  bool _slow = false; // >60 с без результата
+  bool _slow = false;
   bool _done = false;
 
   @override
@@ -56,7 +52,6 @@ class _EsimProcessingScreenState extends State<EsimProcessingScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Таймер останавливается, когда экран не виден (§9).
     if (state == AppLifecycleState.resumed) {
       if (!_done) _poll();
     } else {
@@ -70,7 +65,7 @@ class _EsimProcessingScreenState extends State<EsimProcessingScreen>
     final elapsed = DateTime.now().difference(_started);
     if (elapsed.inMinutes >= 5) {
       setState(() => _slow = true);
-      return; // сервер доведёт заказ сам и пришлёт пуш
+      return;
     }
     final interval = elapsed.inSeconds < 60
         ? const Duration(seconds: 2)
@@ -86,12 +81,10 @@ class _EsimProcessingScreenState extends State<EsimProcessingScreen>
       setState(() => _order = order);
       if (_resolve(order)) return;
     } on EsimApiError {
-      // Сетевую/временную ошибку просто переждём следующим тиком.
     }
     _schedule();
   }
 
-  /// Возвращает `true`, если дошли до терминального статуса и ушли с экрана.
   bool _resolve(EsimOrder order) {
     switch (order.status) {
       case 'ready':
@@ -115,8 +108,6 @@ class _EsimProcessingScreenState extends State<EsimProcessingScreen>
         Navigator.of(context).pop(kEsimPaymentFailed);
         return true;
       case 'pending_payment':
-        // Банк ещё не подтвердил. Через 30 с — назад на экран 7 за новой
-        // ссылкой оплаты (§9).
         if (DateTime.now().difference(_started).inSeconds > 30) {
           _done = true;
           Navigator.of(context).pop(kEsimPaymentFailed);
@@ -124,7 +115,7 @@ class _EsimProcessingScreenState extends State<EsimProcessingScreen>
         }
         return false;
       default:
-        return false; // paid / processing — продолжаем ждать
+        return false;
     }
   }
 

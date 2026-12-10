@@ -63,9 +63,6 @@ Future<void> showListingProposalFlow(
   Map<String, String> content = const {},
 }) async {
   if (_openingProposalListingIds.contains(listing.id)) return;
-  // На просроченное сервер предложение не примет — не открываем форму.
-  // Кнопки на карточке и в деталях уже скрыты; это страховка для
-  // остальных входов (initialAction, будущие вызовы).
   if (listing.isExpired) {
     _showListingActionError(context, listingExpiredNotice());
     return;
@@ -76,7 +73,6 @@ Future<void> showListingProposalFlow(
     return;
   }
   if (!context.mounted) return;
-  // Правило верификации: без неё форму не открываем, сразу шторка.
   if (blockedByVerification(context, hint: VerificationHint.proposal)) return;
 
   _openingProposalListingIds.add(listing.id);
@@ -196,7 +192,6 @@ Future<void> openListingChat(
       ),
     );
   } catch (error) {
-    // 403 на новый разговор — шторка верификации уже открыта.
     if (!context.mounted || isVerificationGateError(error)) return;
     _showListingActionError(
       context,
@@ -1049,9 +1044,6 @@ class _RouteHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Посетитель смотрит просроченное: плашка статуса слева вверху,
-    // акценты серые, промо-бейдж не показываем. Текст остаётся
-    // читаемым — без затемнения маршрута.
     final expired = listing.isExpired && !isOwner;
     final muted = (isOwner && _isMutedOwnerStatus(listing.status)) || expired;
     final accent = muted
@@ -2834,9 +2826,6 @@ class _ActionBar extends StatelessWidget {
 
 enum _ActionVariant { primary, secondary, ghost, danger, disabled }
 
-/// Неактивная полоса вместо «Təklif göndər» у просроченного объявления:
-/// размер и форма кнопки, но без нажатия и без брендового цвета.
-/// Текст поясняющий, поэтому может уйти во вторую строку.
 class _ExpiredStrip extends StatelessWidget {
   final String label;
 
@@ -2868,8 +2857,6 @@ class _ExpiredStrip extends StatelessWidget {
                 label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                // В две строки текст держится у иконки, а не растягивается
-                // на всю ширину полосы.
                 textWidthBasis: TextWidthBasis.longestLine,
                 style: TextStyle(
                   color: fg,
@@ -3182,7 +3169,6 @@ class _ProposalSheetState extends State<_ProposalSheet> {
     } catch (error) {
       if (!mounted) return;
       if (isVerificationGateError(error)) {
-        // Шторку открыл перехватчик; форма остаётся как была.
         setState(() => _loading = false);
         return;
       }

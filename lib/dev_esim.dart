@@ -19,19 +19,8 @@ import 'screens/esim/screens/esim_my_screen.dart';
 import 'screens/esim/screens/esim_terms_screen.dart';
 import 'screens/esim/screens/esim_topup_screen.dart';
 
-/// Модуль eSIM на выдуманных ответах — без сервера.
-///
-/// Зачем: магазин eSIM на боевом может быть выключен, а гость не видит «Мои
-/// eSIM». Чтобы снять экраны с данными (пакеты, заказ, готовая eSIM, остаток,
-/// пополнение), настоящий `Dio` подменяется адаптером, который отдаёт
-/// заготовки по §7 гайда. Экраны, модели и форматирование — настоящие.
-///
-///     fvm flutter run -t lib/dev_esim.dart -d <симулятор>
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Боевое приложение инициализирует данные дат через GlobalMaterialLocalizations
-  // (wawat_app.dart). У dev-харнесса таких делегатов нет, поэтому зовём вручную —
-  // иначе DateFormat.MMMMd('az') из EsimFmt бросает LocaleDataException.
   await initializeDateFormatting();
   await Hive.initFlutter();
 
@@ -42,7 +31,6 @@ void main() async {
   sl.registerLazySingleton<CacheManager>(() => DataCacheManager());
   await sl.get<CacheManager>().saveAccessToken('dev-token');
 
-  // Прогреем конфиг магазина (курс, пределы дней, версия iOS).
   await EsimConfigStore.instance.ensure();
 
   runApp(const _DevEsimApp());
@@ -131,7 +119,6 @@ class _DevHome extends StatelessWidget {
       );
 }
 
-// ─────────────────────────── выдуманный сервер ───────────────────────────
 
 String _iso(Duration offset) =>
     DateTime.now().toUtc().add(offset).toIso8601String().replaceFirst('Z', '+00:00');
@@ -526,7 +513,6 @@ Map<String, dynamic> _order(String id, String status,
     };
 
 class _FakeEsimServer implements HttpClientAdapter {
-  // Счётчик опросов заказа: первый — «готовится», второй — «готова».
   final _orderPolls = <String, int>{};
 
   @override
@@ -668,8 +654,6 @@ class _FakeEsimServer implements HttpClientAdapter {
     }
 
     if (s.length == 2 && s[1] == 'orders' && method == 'POST') {
-      // Платный заказ с WebView-оплатой: статус pending_payment + checkout_url.
-      // Так проверяется возврат из вебвью (назад = abandoned, без processing).
       return {
         'data': _order('ord1', 'pending_payment',
             checkoutUrl: 'https://example.com/pay'),

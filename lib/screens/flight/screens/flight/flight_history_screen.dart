@@ -14,15 +14,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import 'flight_card_screen.dart';
 
-/// `flight/history` и `history-future` — последние и будущие вылеты номера.
-///
-/// Один эндпоинт `GET /flights/{number}/history?from&to` с окном не больше
-/// 14 дней: назад — что уже улетело, вперёд — что стоит в расписании. Сервер
-/// подрезает слишком широкое окно сам, и фактические границы приходят в
-/// `meta.from`/`meta.to` — бейдж сверху показывает их, а не то, что просили.
-///
-/// Три сводных числа под прошлыми рейсами считаются на телефоне: в ответе
-/// такой сводки нет.
 class FlightHistoryScreen extends StatefulWidget {
   const FlightHistoryScreen({
     super.key,
@@ -66,8 +57,6 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
       _errors[index] = null;
     });
     final today = DateTime.now();
-    // §9.4: по умолчанию последние 7 дней; будущее — с завтра и не дальше
-    // 14 дней (предел эндпоинта). Фактическое окно приходит в `meta`.
     final from = index == 0
         ? today.subtract(const Duration(days: 6))
         : today.add(const Duration(days: 1));
@@ -99,7 +88,6 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
     }
   }
 
-  /// `14–21 oktyabr` или `28 sentyabr – 3 oktyabr`.
   String? _window(String? from, String? to) {
     final a = from == null ? null : DateTime.tryParse(from);
     final b = to == null ? null : DateTime.tryParse(to);
@@ -257,7 +245,6 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
     );
   }
 
-  /// `vaxtında` · `7 dəq tez` · `41 dəq gec` — только если задержка известна.
   String? _punctuality(FlightSummary flight) {
     final delay = flight.arrivalDelayMinutes ?? flight.departureDelayMinutes;
     if (delay == null) return null;
@@ -268,8 +255,6 @@ class _FlightHistoryScreenState extends State<FlightHistoryScreen> {
     return ft('history_late', '{n} dəq gec', {'n': '$delay'});
   }
 
-  /// Сводка по показанным рейсам. Считается только по тем, у которых
-  /// фактическая задержка известна — иначе процент был бы выдуманным.
   List<Widget> _summary(BuildContext context, List<FlightSummary> list) {
     final d = fDark(context);
     final delays = list

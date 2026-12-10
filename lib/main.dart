@@ -105,7 +105,6 @@ Future<void> _bootstrap() async {
     isOffline: () => NetworkStatusService.instance.isOffline,
   );
   _bindUserIdentity();
-  // Правило верификации: `me` перечитывается при возврате на передний план.
   VerificationGate.instance.attach(
     refreshMe: () => sl.get<AuthRepository>().customersMe(),
   );
@@ -136,8 +135,6 @@ Future<void> _bootstrap() async {
   unawaited(_refreshVerificationGate());
 }
 
-/// Один `GET /auth/me` на холодном старте: правило верификации могли
-/// включить, пока приложение было выгружено. Гостю — ничего.
 Future<void> _refreshVerificationGate() async {
   try {
     if (!await sl.get<AuthRepository>().isLogged()) return;

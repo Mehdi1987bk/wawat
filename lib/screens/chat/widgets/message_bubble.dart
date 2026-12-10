@@ -774,9 +774,6 @@ class _SystemCardMessage extends StatelessWidget {
     };
   }
 
-  /// Правило верификации: другая сторона не верифицирована. `null` —
-  /// подсказки нет; `true` — отвечать мне (принять нельзя, только
-  /// отклонить); `false` — я отправил и жду.
   bool? _counterpartyHint(ChatCard card) {
     if (card.type != 'proposal' || !isCurrentOffer) return null;
     final shipment = shipmentData;

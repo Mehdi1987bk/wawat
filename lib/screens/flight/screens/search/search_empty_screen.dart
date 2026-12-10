@@ -11,17 +11,6 @@ import '../../ui/flight_widgets.dart';
 import '../flight/flight_calendar_screen.dart';
 import '../watch/watch_route_new_screen.dart';
 
-/// `search/empty` — номер есть, рейса на эту дату нет.
-///
-/// Два пустых случая ответ сам не различает: `/flights/{number}/{date}`
-/// возвращает `200` + `data: []` и в том случае, когда номера не существует
-/// вовсе. Разделяет их второй запрос — `/flights/{number}/dates`: пустой
-/// список означает «такого номера нет» (кнопка календаря скрыта), а
-/// непустой — что ошиблись только датой, и тогда ближайшие даты
-/// предлагаются прямо здесь.
-///
-/// Оба случая — не ошибка: `404` приходит только у `/detail`, а `204` в
-/// модуле не бывает вообще.
 class SearchEmptyScreen extends StatelessWidget {
   const SearchEmptyScreen({
     super.key,
@@ -31,16 +20,12 @@ class SearchEmptyScreen extends StatelessWidget {
     this.dates,
   });
 
-  /// Сжатый номер — тот, что уходит в запрос.
   final String number;
 
-  /// Номер с пробелом — тот, что видит человек.
   final String displayNumber;
 
   final String date;
 
-  /// Даты, в которые номер летает. Пусто — номера не существует вовсе,
-  /// `null` — второй запрос не прошёл и различить два случая нечем.
   final List<String>? dates;
 
   bool get _unknownNumber => dates != null && dates!.isEmpty;
@@ -151,13 +136,9 @@ class SearchEmptyScreen extends StatelessWidget {
     );
   }
 
-  /// Ближайшие даты из `/dates` — чтобы не гонять человека в календарь за
-  /// одним касанием.
   Widget _datesCard(BuildContext context) {
     final d = fDark(context);
     final asked = DateTime.tryParse(date);
-    // Ближайшие к искомой дате, а не первые в ответе: ответ начинается с
-    // самой ранней известной даты.
     int distance(String day) {
       final value = DateTime.tryParse(day);
       if (value == null || asked == null) return 0;
@@ -181,8 +162,6 @@ class SearchEmptyScreen extends StatelessWidget {
                 InkWell(
                   onTap: () => FlightNav.push(
                     context,
-                    // В дате может лететь два плеча, поэтому сразу на
-                    // карточку нельзя: выбор плеча делает календарь.
                     FlightCalendarScreen(
                       number: number,
                       displayNumber: displayNumber,

@@ -10,7 +10,6 @@ import '../flight_text.dart';
 import 'flight_tokens.dart';
 import 'flight_widgets.dart';
 
-/// Маршрут на карте: вся линия пунктиром, пройденная часть — сплошной.
 class FMapRoute {
   const FMapRoute({required this.all, this.done = const []});
 
@@ -18,7 +17,6 @@ class FMapRoute {
   final List<LatLng> done;
 }
 
-/// Самолёт: точка и курс в градусах.
 class FMapPlane {
   const FMapPlane({
     required this.point,
@@ -32,13 +30,11 @@ class FMapPlane {
   final double? track;
   final String? label;
 
-  /// Живая позиция или расчётная: расчётная рисуется приглушённой.
   final bool live;
 
   final VoidCallback? onTap;
 }
 
-/// Аэропорт: точка и код рядом.
 class FMapAirport {
   const FMapAirport({
     required this.point,
@@ -53,7 +49,6 @@ class FMapAirport {
   final VoidCallback? onTap;
 }
 
-/// Пятно задержек на карте мира.
 class FMapHeat {
   const FMapHeat({
     required this.point,
@@ -68,7 +63,6 @@ class FMapHeat {
   final VoidCallback? onTap;
 }
 
-/// Кольцо радара вокруг точки — накладка «Radar dairəsi» в настройках слоёв.
 class FMapRing {
   const FMapRing({required this.point, required this.radiusKm});
 
@@ -76,12 +70,6 @@ class FMapRing {
   final double radiusKm;
 }
 
-/// Карта раздела. Плитки — Esri Gray Canvas, те же, что в прототипе: ключа не
-/// требуют, подпись источника обязательна и выводится в углу.
-///
-/// Если плитки не пришли (четыре ошибки подряд), подложка скрывается и
-/// появляется строка «изображение карты не загрузилось» — маршрут и позиция
-/// остаются видимыми, потому что они из нашего ответа, а не из плиток.
 class FFlightMap extends StatefulWidget {
   const FFlightMap({
     super.key,
@@ -110,8 +98,6 @@ class FFlightMap extends StatefulWidget {
   final double zoom;
   final bool interactive;
 
-  /// Подогнать камеру под все точки. Выключается, когда центр и масштаб
-  /// задаёт экран (полноэкранный радар).
   final bool fitPoints;
 
   final EdgeInsets padding;
@@ -119,13 +105,10 @@ class FFlightMap extends StatefulWidget {
   final double minZoom;
   final double maxZoom;
 
-  /// Подложка: простая, спутник или ночная.
   final FMapTiles tiles;
 
-  /// Кольца радара — накладка, которую можно выключить.
   final List<FMapRing> rings;
 
-  /// Подписи кодов рядом с аэропортами. Выключаются накладкой «Hava limanları».
   final bool labels;
 
   @override
@@ -136,16 +119,12 @@ class _FFlightMapState extends State<FFlightMap> {
   int _tileErrors = 0;
   bool _tilesDown = false;
 
-  /// Свой контроллер, если экран не дал своего: он нужен, чтобы подогнать
-  /// кадр заново.
   MapController? _own;
 
   MapController get _map => widget.controller ?? (_own ??= MapController());
 
-  /// Человек подвинул карту сам — дальше кадр не трогаем.
   bool _userMoved = false;
 
-  /// Точки, под которые кадр уже подогнан.
   List<LatLng> _fitted = const [];
 
   @override
@@ -154,10 +133,6 @@ class _FFlightMapState extends State<FFlightMap> {
     super.dispose();
   }
 
-  /// Часть точек приезжает позже первой отрисовки: названия и координаты
-  /// аэропортов дорезолвливаются запросами. `initialCameraFit` срабатывает
-  /// один раз, поэтому без этого на карте глобальных задержек оставался
-  /// виден только тот порт, что успел к первому кадру.
   @override
   void didUpdateWidget(covariant FFlightMap old) {
     super.didUpdateWidget(old);
@@ -242,8 +217,6 @@ class _FFlightMapState extends State<FFlightMap> {
                       if (_tilesDown) return;
                       _tileErrors++;
                       if (_tileErrors < 4) return;
-                      // Сбой подложки — не сбой данных: карта остаётся,
-                      // исчезает только картинка.
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         if (mounted) setState(() => _tilesDown = true);
                       });
@@ -381,20 +354,12 @@ class _FFlightMapState extends State<FFlightMap> {
   }
 }
 
-/// Подписи кодов без наложений.
-///
-/// Точки приходят в порядке важности (так их передаёт экран), и подпись
-/// получает первая; соседняя, что легла бы поверх, прячется. Считается по
-/// текущему кадру, поэтому при приближении спрятанные подписи возвращаются.
-/// Без этого на карте задержек по миру VKO, KUF, UFA и TJM слипались в одно
-/// пятно «KUFA».
 class _AirportLabelLayer extends StatelessWidget {
   const _AirportLabelLayer({required this.airports, required this.dark});
 
   final List<FMapAirport> airports;
   final bool dark;
 
-  /// Размер текста подписи: 10 пт жирным, около 7 пт на букву.
   static const _lineHeight = 13.0;
   static double _width(String code) => code.length * 7.0 + 4;
 
@@ -476,7 +441,6 @@ class _Plane extends StatelessWidget {
   }
 }
 
-/// Карта в рамке: радиус, граница и углы для бейджей и кнопок.
 class FMapFrame extends StatelessWidget {
   const FMapFrame({
     super.key,
@@ -490,7 +454,6 @@ class FMapFrame extends StatelessWidget {
   final double height;
   final BorderRadius radius;
 
-  /// Накладки: «Canlı», «Tam ekran» и прочее.
   final List<Widget> corners;
 
   @override
@@ -508,7 +471,6 @@ class FMapFrame extends StatelessWidget {
   }
 }
 
-/// Маленькая кнопка на карте: «Tam ekran», «Layerlər», «Filtrlər».
 class FMapChip extends StatelessWidget {
   const FMapChip({
     super.key,
@@ -556,8 +518,6 @@ class FMapChip extends StatelessWidget {
   }
 }
 
-/// Дуга большого круга между двумя точками — как на карте прототипа.
-/// Делится на [segments] отрезков по сферической интерполяции.
 List<LatLng> fGreatCircle(LatLng from, LatLng to, {int segments = 48}) {
   const deg = math.pi / 180;
   final lat1 = from.latitude * deg;
@@ -590,7 +550,6 @@ List<LatLng> fGreatCircle(LatLng from, LatLng to, {int segments = 48}) {
   return out;
 }
 
-/// Часть дуги до самолёта — по доле пути, которую дал сервер.
 List<LatLng> fRouteDone(List<LatLng> all, double? percent) {
   if (percent == null || all.length < 2) return const [];
   final p = percent.clamp(0, 100) / 100;

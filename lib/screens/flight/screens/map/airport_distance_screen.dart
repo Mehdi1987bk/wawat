@@ -18,23 +18,7 @@ import '../../ui/flight_widgets.dart';
 import '../airport/airport_list_screen.dart';
 import '../link/link_route_pick_screen.dart';
 
-/// `map/distance` — расстояние и примерное время полёта между двумя
-/// аэропортами.
-///
-/// Ответ идёт в формате поставщика, поэтому поля в camelCase:
-/// `from · to · greatCircleDistance{meter, km, mile, nm} · approxFlightTime`
-/// (§9.2). `approxFlightTime` мы не пересчитываем — значение показывается как
-/// пришло; человеческая строка собирается только если формат разобрался.
-///
-/// Код ищется в нашем каталоге (IATA, ICAO, local_code). Не нашёлся — ответ
-/// наш собственный 404 с готовым сообщением, и оно выводится как есть.
-///
-/// Отличие от прототипа (§16): кнопка внизу ведёт не прямо в привязку
-/// объявления, а на выбор рейса этого маршрута. Привязать объявление можно
-/// только к конкретному рейсу — расстояние само рейсом не является.
 class AirportDistanceScreen extends StatefulWidget {
-  /// Экран открывается и пустым — с домашней плитки «Məsafə», как
-  /// калькулятор между двумя любыми кодами.
   const AirportDistanceScreen({super.key, this.from, this.to});
 
   final String? from;
@@ -50,8 +34,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
   String? _from;
   String? _to;
 
-  /// Город под кодом в поле сверху. Берётся из выбранного в списке порта;
-  /// если код пришёл снаружи — из ответа расстояния (см. [_cityOf]).
   String? _fromCity;
   String? _toCity;
 
@@ -101,7 +83,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
       context,
       AirportListScreen(
         picker: true,
-        // Список говорит, какой порт выбираем, а не общее «Hava limanları».
         title: departure
             ? ft('distance_pick_from', 'Gediş limanını seç')
             : ft('distance_pick_to', 'Çatma limanını seç'),
@@ -139,7 +120,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
   static String? _nonEmpty(String? value) =>
       value == null || value.trim().isEmpty ? null : value.trim();
 
-  /// Город для поля сверху: выбранный в списке, иначе из ответа расстояния.
   String? _cityOf({required bool departure}) {
     final picked = departure ? _fromCity : _toCity;
     if (picked != null) return picked;
@@ -217,8 +197,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
     required String? city,
     required VoidCallback onTap,
   }) {
-    // Моноширинный шрифт — только у самого кода; «Seç» обычным шрифтом,
-    // иначе подсказка выглядит как код аэропорта.
     final codeStyle = code == null
         ? TextStyle(
             fontSize: 20,
@@ -265,8 +243,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
               style: codeStyle,
             ),
             const SizedBox(height: 2),
-            // Строка есть всегда (пустая, пока города нет), чтобы оба поля
-            // были одной высоты.
             Text(
               code == null ? ' ' : (city ?? ' '),
               maxLines: 1,
@@ -296,9 +272,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
                 'və təxmini uçuş vaxtını gətirək.',
           ),
           actions: [
-            // Кнопка зовёт именно к тому порту, которого не хватает: после
-            // выбора вылета она должна предлагать прилёт, а не повторять
-            // первый шаг.
             if (_from == null)
               FSecondaryButton(
                 label: ft('distance_pick_from', 'Gediş limanını seç'),
@@ -373,8 +346,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
           ),
         ],
       ),
-      // Километры и время уже стоят на плитках выше — здесь только то,
-      // чего на них нет.
       FCard(
         child: Column(
           children: [
@@ -470,9 +441,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
     );
   }
 
-  /// `03:25:00` разбирается в «3 s 25 dəq» — коротко, чтобы влезло в плитку.
-  /// Если формат другой — строка показывается как пришла. Пересчёта здесь
-  /// нет (§9.2).
   String _flightTime(String? raw) {
     if (raw == null || raw.isEmpty) return '—';
     final parsed = DelaySpan.parse(raw);
@@ -480,7 +448,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
     return fMinutesShort(parsed.value.inMinutes);
   }
 
-  /// «GYD · Bakı, Azərbaycan» — как в прототипе.
   String _place(AirportRef? ref, String? fallback) {
     if (ref == null) return fallback ?? '—';
     final code = ref.code ?? fallback ?? '—';
@@ -494,8 +461,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
     return country == null ? '$code · $where' : '$code · $where, $country';
   }
 
-  /// Привязка объявления работает по рейсу, а не по маршруту: отсюда путь
-  /// идёт на выбор рейса этого направления, уже с заполненными лиманами.
   void _openRoute() {
     final distance = _distance;
     FlightNav.push(
@@ -507,8 +472,6 @@ class _AirportDistanceScreenState extends State<AirportDistanceScreen> {
     );
   }
 
-  /// Ответ расстояния уже содержит имена и координаты — второго запроса за
-  /// теми же данными не нужно.
   AirportSummary? _summaryOf(AirportRef? ref, String? code) {
     final value = ref?.code ?? code;
     if (value == null) return null;

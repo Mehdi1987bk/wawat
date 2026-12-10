@@ -1,6 +1,5 @@
 import '../esim_format.dart';
 
-// Безопасный разбор: сервер может прислать int там, где ждём double, и наоборот.
 int _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
 int? _intN(Object? v) =>
     v == null ? null : (v is num ? v.toInt() : int.tryParse('$v'));
@@ -20,7 +19,6 @@ List<T> _list<T>(Object? v, T Function(Map<String, dynamic>) f) =>
         ? v.whereType<Map>().map((e) => f(e.cast<String, dynamic>())).toList()
         : const [];
 
-/// Тип направления: страна, регион или весь мир.
 enum EsimDestType { country, region, global }
 
 EsimDestType _destType(Object? v) => switch (_str(v)) {
@@ -29,7 +27,6 @@ EsimDestType _destType(Object? v) => switch (_str(v)) {
       _ => EsimDestType.country,
     };
 
-/// §3 — включён ли магазин и его параметры.
 class EsimConfig {
   const EsimConfig({
     required this.enabled,
@@ -76,7 +73,6 @@ class EsimConfig {
   }
 }
 
-/// Оператор сети: имя и поколение (`5G`).
 class EsimOperator {
   const EsimOperator({required this.name, required this.network});
   final String name;
@@ -85,7 +81,6 @@ class EsimOperator {
       EsimOperator(name: _str(j['name']), network: _strN(j['network']));
 }
 
-/// §7.1 — строка списка направлений.
 class EsimDestination {
   const EsimDestination({
     required this.code,
@@ -134,10 +129,9 @@ class EsimDestination {
       );
 }
 
-/// Суточный лимит посуточного пакета.
 class EsimDailyLimit {
   const EsimDailyLimit({required this.limit, required this.throttleSpeed});
-  final String limit; // throttle | cutoff | unlimited
+  final String limit;
   final String? throttleSpeed;
   factory EsimDailyLimit.fromJson(Map<String, dynamic> j) => EsimDailyLimit(
         limit: _str(j['limit']),
@@ -145,7 +139,6 @@ class EsimDailyLimit {
       );
 }
 
-/// §7.2 — пакет страны/региона.
 class EsimPackage {
   const EsimPackage({
     required this.id,
@@ -168,20 +161,20 @@ class EsimPackage {
   });
 
   final String id;
-  final String type; // standard | daily
+  final String type;
   final int dataBytes;
   final String dataLabel;
   final int durationDays;
   final double price;
   final String currency;
   final double? pricePerGb;
-  final String? badge; // popular | best_value | null
+  final String? badge;
   final EsimDailyLimit? daily;
   final String? network;
   final String? speed;
   final List<EsimOperator> operators;
   final bool topUp;
-  final String validityStarts; // first_connection | installation
+  final String validityStarts;
   final int installWithinDays;
   final bool hotspot;
 
@@ -212,7 +205,6 @@ class EsimPackage {
       );
 }
 
-/// Страна охвата региона.
 class EsimCoverage {
   const EsimCoverage({
     required this.code,
@@ -232,7 +224,6 @@ class EsimCoverage {
       );
 }
 
-/// §7.2 — деталь направления с пакетами.
 class EsimDestinationDetail {
   const EsimDestinationDetail({
     required this.code,
@@ -302,7 +293,6 @@ class EsimDestinationDetail {
   }
 }
 
-/// §7.3 — суммы заказа.
 class EsimAmount {
   const EsimAmount({
     required this.list,
@@ -328,7 +318,6 @@ class EsimAmount {
       );
 }
 
-/// Промокод в quote.
 class EsimPromo {
   const EsimPromo({
     required this.code,
@@ -338,7 +327,7 @@ class EsimPromo {
   });
   final String code;
   final bool applicable;
-  final String? reason; // invalid | below_min_order | currency_mismatch | feature_disabled
+  final String? reason;
   final double discount;
   factory EsimPromo.fromJson(Map<String, dynamic> j) => EsimPromo(
         code: _str(j['code']),
@@ -348,7 +337,6 @@ class EsimPromo {
       );
 }
 
-/// §7.3 — ответ quote.
 class EsimQuote {
   const EsimQuote({
     required this.package,
@@ -375,7 +363,6 @@ class EsimQuote {
       );
 }
 
-/// Короткое направление (в заказе и eSIM).
 class EsimDestMini {
   const EsimDestMini({
     required this.code,
@@ -395,7 +382,6 @@ class EsimDestMini {
       );
 }
 
-/// Оплата заказа.
 class EsimPayment {
   const EsimPayment({
     required this.method,
@@ -415,7 +401,6 @@ class EsimPayment {
       );
 }
 
-/// Шаги выдачи eSIM.
 class EsimProgress {
   const EsimProgress({
     required this.paid,
@@ -447,7 +432,7 @@ class EsimRefund {
     required this.amountAzn,
     required this.cardDays,
   });
-  final String status; // started | done
+  final String status;
   final double amount;
   final String currency;
   final double? amountAzn;
@@ -461,7 +446,6 @@ class EsimRefund {
       );
 }
 
-/// §7.6 — чек.
 class EsimReceipt {
   const EsimReceipt({
     required this.number,
@@ -494,7 +478,6 @@ class EsimReceipt {
       );
 }
 
-/// §7.4 — заказ (покупка или пополнение).
 class EsimOrder {
   const EsimOrder({
     required this.id,
@@ -514,7 +497,7 @@ class EsimOrder {
   });
 
   final String id;
-  final String kind; // purchase | topup
+  final String kind;
   final String status;
   final String statusLabel;
   final EsimDestMini? destination;
@@ -559,7 +542,6 @@ class EsimOrder {
       );
 }
 
-/// План купленной eSIM.
 class EsimPlan {
   const EsimPlan({
     required this.type,
@@ -568,7 +550,7 @@ class EsimPlan {
     required this.durationDays,
     required this.days,
   });
-  final String type; // standard | daily
+  final String type;
   final int dataBytes;
   final String dataLabel;
   final int durationDays;
@@ -601,7 +583,6 @@ class EsimUsage {
   final bool low;
   final int lowThresholdPercent;
 
-  /// Для прогресс-бара: доля остатка 0..1 (= 100 − used_percent).
   double get remainingFraction => ((100 - usedPercent).clamp(0, 100)) / 100;
 
   factory EsimUsage.fromJson(Map<String, dynamic> j) => EsimUsage(
@@ -682,7 +663,6 @@ class EsimNetwork {
       );
 }
 
-/// §7.5 — данные установки. Секретны: не логировать, не слать в аналитику.
 class EsimInstall {
   const EsimInstall({
     required this.lpa,
@@ -721,7 +701,6 @@ class EsimUsageDay {
       );
 }
 
-/// §7.5 — купленная eSIM.
 class Esim {
   const Esim({
     required this.id,
@@ -743,9 +722,9 @@ class Esim {
   });
 
   final String id;
-  final String status; // not_installed|active|depleted|suspended|expired|canceled
+  final String status;
   final String statusLabel;
-  final String tab; // active | not_installed | expired
+  final String tab;
   final EsimDestMini destination;
   final EsimPlan plan;
   final EsimUsage usage;
@@ -788,7 +767,6 @@ class Esim {
       );
 }
 
-/// §7.6 — ответ `/esim/my/{id}/topups`.
 class EsimTopups {
   const EsimTopups({
     required this.esim,
@@ -815,7 +793,6 @@ class EsimTopups {
   }
 }
 
-/// §7.7 — бренд в списке устройств.
 class EsimDeviceBrand {
   const EsimDeviceBrand({
     required this.brand,
@@ -833,7 +810,6 @@ class EsimDeviceBrand {
       );
 }
 
-/// §7.7 — список поддерживаемых устройств.
 class EsimDevices {
   const EsimDevices({
     required this.brands,
@@ -850,7 +826,6 @@ class EsimDevices {
       );
 }
 
-/// §3 — страница условий (markdown).
 class EsimTermsPage {
   const EsimTermsPage({required this.title, required this.body});
   final String title;
@@ -861,7 +836,6 @@ class EsimTermsPage {
       );
 }
 
-/// Counts для вкладок «Мои eSIM».
 class EsimCounts {
   const EsimCounts({
     required this.active,

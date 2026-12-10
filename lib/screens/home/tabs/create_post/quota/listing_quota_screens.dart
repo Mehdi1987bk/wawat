@@ -1587,7 +1587,6 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
       if (!mounted) return;
       setState(() {
         _creating = false;
-        // 403 правила верификации: шторка уже открыта, текст не дублируем.
         _error = isVerificationGateError(e) ? null : _apiError(e);
       });
       return;

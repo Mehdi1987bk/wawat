@@ -10,7 +10,6 @@ import 'flight_tokens.dart';
 
 bool fDark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
-/// Всплывающее сообщение — как в остальном приложении.
 void fToast(BuildContext context, String message) {
   final d = fDark(context);
   ScaffoldMessenger.of(context).showSnackBar(
@@ -29,7 +28,6 @@ void fToast(BuildContext context, String message) {
   );
 }
 
-/// `.fcard` — основная карточка раздела.
 class FCard extends StatelessWidget {
   const FCard({
     super.key,
@@ -61,7 +59,6 @@ class FCard extends StatelessWidget {
   }
 }
 
-/// Карточка-группа: строки [FListRow] без внешних отступов, с разделителями.
 class FGroupCard extends StatelessWidget {
   const FGroupCard({super.key, required this.children});
 
@@ -84,7 +81,6 @@ class FGroupCard extends StatelessWidget {
   }
 }
 
-/// Заголовок карточки: 14px, тёмный.
 class FCardTitle extends StatelessWidget {
   const FCardTitle(this.text, {super.key, this.trailing});
 
@@ -118,7 +114,6 @@ class FCardTitle extends StatelessWidget {
   }
 }
 
-/// Заголовок секции между карточками.
 class FSectionTitle extends StatelessWidget {
   const FSectionTitle(this.text, {super.key, this.trailing});
 
@@ -149,7 +144,6 @@ class FSectionTitle extends StatelessWidget {
   }
 }
 
-/// `.srow` — «ключ слева, значение справа», разделитель снизу.
 class FRow extends StatelessWidget {
   const FRow(
     this.label, {
@@ -220,7 +214,6 @@ class FRow extends StatelessWidget {
   }
 }
 
-/// `.tbadge` — пилюля статуса. `ping` добавляет пульсирующую точку «живое».
 class FBadge extends StatelessWidget {
   const FBadge(
     this.text, {
@@ -242,7 +235,6 @@ class FBadge extends StatelessWidget {
   final Color? background;
   final Color? foreground;
 
-  /// Значок-кнопка: так сделан чип «Yaxınlıqda» в списке аэропортов.
   final VoidCallback? onTap;
 
   @override
@@ -282,7 +274,6 @@ class FBadge extends StatelessWidget {
   }
 }
 
-/// Пульсирующая точка «данные живые».
 class FPing extends StatefulWidget {
   const FPing({super.key, this.size = 8, this.color = FT.liveCore});
 
@@ -341,8 +332,6 @@ class _FPingState extends State<FPing> with SingleTickerProviderStateMixin {
   }
 }
 
-/// `.recent` — строка-переход: круглая иконка, заголовок, пояснение, шеврон.
-/// Самый частый элемент раздела.
 class FListRow extends StatelessWidget {
   const FListRow({
     super.key,
@@ -368,7 +357,6 @@ class FListRow extends StatelessWidget {
   final Widget? trailing;
   final bool showCaret;
 
-  /// Внутри [FGroupCard]: без рамки, фона и тени.
   final bool flat;
 
   final Color? iconBackground;
@@ -459,7 +447,6 @@ class FListRow extends StatelessWidget {
   }
 }
 
-/// `.btn-pri`
 class FPrimaryButton extends StatelessWidget {
   const FPrimaryButton({
     super.key,
@@ -529,7 +516,6 @@ class FPrimaryButton extends StatelessWidget {
   }
 }
 
-/// `.btn-sec`
 class FSecondaryButton extends StatelessWidget {
   const FSecondaryButton({
     super.key,
@@ -578,7 +564,6 @@ class FSecondaryButton extends StatelessWidget {
   }
 }
 
-/// `.btn-gh`
 class FGhostButton extends StatelessWidget {
   const FGhostButton({
     super.key,
@@ -633,7 +618,6 @@ class FGhostButton extends StatelessWidget {
   }
 }
 
-/// `.seg` — сегментированный переключатель. На небе (`onHero`) инвертирован.
 class FSegment extends StatelessWidget {
   const FSegment({
     super.key,
@@ -699,11 +683,6 @@ class FSegment extends StatelessWidget {
   }
 }
 
-/// `.mbar` + `.mchip` — панель разделов модуля на корневых экранах.
-///
-/// Разделов пять, на экран целиком они не влезают. Поэтому панель сама
-/// доезжает до открытого раздела: иначе «Daha çox» на своём же экране
-/// оставался за правым краем, а «İzləmə» — прижатым к нему.
 class FChipBar extends StatefulWidget {
   const FChipBar({super.key, required this.items, required this.activeIndex});
 
@@ -739,10 +718,6 @@ class _FChipBarState extends State<FChipBar> {
     super.dispose();
   }
 
-  /// Ставит открытый раздел по центру панели, насколько пускают края.
-  ///
-  /// Не `Scrollable.ensureVisible`: тот крутит и все прокрутки выше, то есть
-  /// дёрнул бы вертикально сам экран.
   void _revealActive() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
@@ -823,14 +798,6 @@ class FChipBarItem {
   final VoidCallback? onTap;
 }
 
-/// Строка из колонок одинаковой высоты: две плитки, четыре времени, три
-/// персентиля.
-///
-/// Обычный `Row(crossAxisAlignment: stretch)` для этого не годится: растяжка
-/// по высоте требует конечной высоты, а внутри прокрутки её нет — кадр падает
-/// прямо на разметке и экран остаётся пустым. `IntrinsicHeight` сначала
-/// считает высоту самой высокой колонки, и только потом строка растягивает
-/// остальные до неё.
 class FEqualRow extends StatelessWidget {
   const FEqualRow({super.key, required this.children});
 
@@ -845,8 +812,6 @@ class FEqualRow extends StatelessWidget {
       );
 }
 
-/// `.tiles` / `.tile` — сетка переходов 2×N. Плитка с [FTile.wide] занимает
-/// строку целиком, а не половину с пустым местом справа.
 class FTileGrid extends StatelessWidget {
   const FTileGrid({super.key, required this.tiles});
 
@@ -896,7 +861,6 @@ class FTile extends StatelessWidget {
   final Widget? badge;
   final VoidCallback? onTap;
 
-  /// Плитка на всю ширину: высота по содержимому, как у «Daha çox».
   final bool wide;
 
   @override
@@ -962,8 +926,6 @@ class FTile extends StatelessWidget {
   }
 }
 
-/// Полоска «Данные на …» (§4.2). Показывается **только** при
-/// `meta.stale: true`, и это не ошибка: экран под ней обычный.
 class FStaleLine extends StatelessWidget {
   const FStaleLine(this.text, {super.key});
 
@@ -1000,7 +962,6 @@ class FStaleLine extends StatelessWidget {
   }
 }
 
-/// Небо карточки рейса: фирменный синий, три кольца и вращающийся луч.
 class FSky extends StatelessWidget {
   const FSky({
     super.key,
@@ -1014,14 +975,11 @@ class FSky extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
 
-  /// По умолчанию — цвет неба. Карточка входа в раздел передаёт сюда
-  /// фирменный синий.
   final Color? background;
 
   final List<FSkyRing> rings;
   final FSkyRing sweep;
 
-  /// Кольца неба: размер и вынос за правый верхний угол — как в прототипе.
   static const defaultRings = <FSkyRing>[
     FSkyRing(200, -50, -60),
     FSkyRing(320, -110, -120),
@@ -1050,7 +1008,6 @@ class FSky extends StatelessWidget {
   }
 }
 
-/// Одно кольцо неба: диаметр и смещение от правого верхнего угла.
 class FSkyRing {
   const FSkyRing(this.size, this.right, this.top);
 
@@ -1138,7 +1095,6 @@ class _SkyArtState extends State<_SkyArt>
       );
 }
 
-/// Шапка на небе: круглая кнопка «назад», заголовок, кнопки справа.
 class FSkyHeader extends StatelessWidget {
   const FSkyHeader({
     super.key,
@@ -1231,7 +1187,6 @@ class FSkyAction {
   final bool active;
 }
 
-/// Поле поиска на небе: белая рамка на синем, ввод прямо здесь.
 class FHeroSearchField extends StatelessWidget {
   const FHeroSearchField({
     super.key,
@@ -1252,7 +1207,6 @@ class FHeroSearchField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final bool autofocus;
 
-  /// Номер рейса и код аэропорта в прототипе набраны капителью с разрядкой.
   final bool uppercase;
 
   final TextInputType? keyboardType;
@@ -1290,9 +1244,6 @@ class FHeroSearchField extends StatelessWidget {
                 color: Colors.white,
                 letterSpacing: uppercase ? 1.1 : null,
               ),
-              // Рамка и фон — у контейнера выше. Тёмная тема приложения
-              // задаёт полям свою заливку и рамки, без явного отказа от них
-              // внутри поля рисовалось второе поле.
               decoration: InputDecoration(
                 isDense: true,
                 filled: false,
@@ -1320,8 +1271,6 @@ class FHeroSearchField extends StatelessWidget {
   }
 }
 
-/// `.rt` — маршрут на небе: код, город, время, терминал/выход, а посередине
-/// длительность и расстояние.
 class FRouteBlock extends StatelessWidget {
   const FRouteBlock({
     super.key,
@@ -1347,7 +1296,6 @@ class FRouteBlock extends StatelessWidget {
   final String? fromTime;
   final String? toTime;
 
-  /// Прежнее время, когда расписание сдвинулось: зачёркнуто.
   final String? fromWas;
   final String? toWas;
 
@@ -1498,8 +1446,6 @@ class FRouteBlock extends StatelessWidget {
       );
 }
 
-/// `.prog` — полоса пути с самолётом. Процент приходит с сервера
-/// (`progress_percent`), сами мы его не считаем.
 class FProgressBar extends StatelessWidget {
   const FProgressBar({super.key, required this.percent, this.showPlane = true});
 
@@ -1597,7 +1543,6 @@ class FProgressBar extends StatelessWidget {
       );
 }
 
-/// `.live-g` — три ячейки живой телеметрии на небе.
 class FLiveGrid extends StatelessWidget {
   const FLiveGrid({super.key, required this.cells});
 
@@ -1664,7 +1609,6 @@ class FLiveCell extends StatelessWidget {
   }
 }
 
-/// Крупная фирменная кнопка-строка — «создать объявление этим рейсом».
 class FBrandActionCard extends StatelessWidget {
   const FBrandActionCard({
     super.key,
@@ -1742,7 +1686,6 @@ class FBrandActionCard extends StatelessWidget {
   }
 }
 
-/// Иконка в мягком квадрате — `.ico`.
 class FIconChip extends StatelessWidget {
   const FIconChip({
     super.key,
@@ -1775,7 +1718,6 @@ class FIconChip extends StatelessWidget {
   }
 }
 
-/// `.sk` — мерцающая заглушка.
 class FSkeleton extends StatefulWidget {
   const FSkeleton({
     super.key,
@@ -1836,9 +1778,6 @@ class _FSkeletonState extends State<FSkeleton>
   }
 }
 
-/// Строка-поле: подпись заглавными, значение, подсказка и шеврон.
-///
-/// В прототипе ею набраны «Haradan / Haraya / Tarix» на экране выбора рейса.
 class FFieldRow extends StatelessWidget {
   const FFieldRow({
     super.key,
@@ -1856,7 +1795,6 @@ class FFieldRow extends StatelessWidget {
   final String? hint;
   final VoidCallback? onTap;
 
-  /// `false` — значение ещё не выбрано: показывается приглушённым.
   final bool filled;
 
   @override
@@ -1927,10 +1865,6 @@ class FFieldRow extends StatelessWidget {
   }
 }
 
-/// Строка выбора с круглой отметкой справа.
-///
-/// Выбранная: синяя рамка и мягкая синяя подложка, отметка залита фирменным
-/// цветом. Невыбранная: обычная рамка и пустой кружок.
 class FPickRow extends StatelessWidget {
   const FPickRow({
     super.key,
@@ -1976,7 +1910,6 @@ class FPickRow extends StatelessWidget {
   }
 }
 
-/// Круглая отметка выбора — 20 px, как в прототипе.
 class FPickMark extends StatelessWidget {
   const FPickMark({super.key, required this.selected});
 
@@ -2004,7 +1937,6 @@ class FPickMark extends StatelessWidget {
   }
 }
 
-/// Строка «что будет перенесено» — галочка и текст.
 class FCheckLine extends StatelessWidget {
   const FCheckLine(this.text, {super.key});
 
@@ -2041,7 +1973,6 @@ class FCheckLine extends StatelessWidget {
   }
 }
 
-/// Карточка-пояснение на мягком синем — «İzləmə sənin üçün qoşulur».
 class FBrandNoteCard extends StatelessWidget {
   const FBrandNoteCard({
     super.key,
@@ -2055,7 +1986,6 @@ class FBrandNoteCard extends StatelessWidget {
   final String title;
   final String message;
 
-  /// Карточка-ссылка: так сделана заметка о связанном объявлении.
   final VoidCallback? onTap;
 
   @override
@@ -2127,7 +2057,6 @@ class FBrandNoteCard extends StatelessWidget {
   }
 }
 
-/// Строка истории события: иконка в чипе, текст, время справа.
 class FEventRow extends StatelessWidget {
   const FEventRow({
     super.key,
@@ -2217,10 +2146,6 @@ class FEventRow extends StatelessWidget {
   }
 }
 
-/// Карточка-плашка состояния: минимум текста на цветной подложке.
-///
-/// Так в прототипе показаны задержка, миник, отмена и смена курса. Причины в
-/// ответе нет — поэтому в [message] идёт только то, что пришло с сервера.
 class FNoticeCard extends StatelessWidget {
   const FNoticeCard({
     super.key,
@@ -2303,10 +2228,6 @@ class FNoticeCard extends StatelessWidget {
   }
 }
 
-/// Плитка одного из четырёх времён конца рейса.
-///
-/// Подпись под числом обязательна: иначе непонятно, расписание это, уточнение
-/// авиакомпании, прогноз или факт полосы (§7.2).
 class FTimeTile extends StatelessWidget {
   const FTimeTile({
     super.key,
@@ -2373,7 +2294,6 @@ class FTimeTile extends StatelessWidget {
   }
 }
 
-/// Маленькая плитка «подпись сверху, число снизу» — персентили задержек.
 class FMiniTile extends StatelessWidget {
   const FMiniTile({
     super.key,
@@ -2427,7 +2347,6 @@ class FMiniTile extends StatelessWidget {
   }
 }
 
-/// Строка-полоска «подпись · доля» — группы задержек.
 class FBarRow extends StatelessWidget {
   const FBarRow({
     super.key,
@@ -2441,7 +2360,6 @@ class FBarRow extends StatelessWidget {
   final String label;
   final String value;
 
-  /// 0…100.
   final double percent;
 
   final Color color;
@@ -2502,7 +2420,6 @@ class FBarRow extends StatelessWidget {
   }
 }
 
-/// Спокойная сноска под карточками: объяснение, а не ошибка.
 class FInfoNote extends StatelessWidget {
   const FInfoNote(
     this.text, {
@@ -2547,8 +2464,6 @@ class FInfoNote extends StatelessWidget {
   }
 }
 
-/// Строка дня в истории рейса: число и месяц слева, время и маршрут в центре,
-/// статус справа.
 class FDayRow extends StatelessWidget {
   const FDayRow({
     super.key,
@@ -2564,7 +2479,6 @@ class FDayRow extends StatelessWidget {
 
   final String day;
 
-  /// Месяц у прошедших дней, день недели у будущих — так в прототипе.
   final String unit;
 
   final String title;
@@ -2654,11 +2568,6 @@ class FDayRow extends StatelessWidget {
   }
 }
 
-/// Рейс строкой списка: номер, статус, время, маршрут и чем летит.
-///
-/// Одна и та же строка нужна выбору плеча, табло, результатам поиска и
-/// списку рейсов самолёта — поля необязательные, экран показывает то, что у
-/// него есть.
 class FFlightRow extends StatelessWidget {
   const FFlightRow({
     super.key,
@@ -2676,13 +2585,10 @@ class FFlightRow extends StatelessWidget {
   final String? statusLabel;
   final FTone statusTone;
 
-  /// `GYD → IST` — набирается тем же шрифтом, что коды в приложении.
   final String? route;
 
-  /// `13:30 → 15:50`
   final String? times;
 
-  /// `Turkish Airlines · Airbus A321`
   final String? meta;
 
   final Widget? trailing;
@@ -2788,7 +2694,6 @@ class FFlightRow extends StatelessWidget {
   }
 }
 
-/// Тумблер прототипа: 40×23, фирменный синий во включённом состоянии.
 class FSwitch extends StatelessWidget {
   const FSwitch({super.key, required this.value, this.onChanged});
 
@@ -2835,9 +2740,6 @@ class FSwitch extends StatelessWidget {
   }
 }
 
-/// Строка с тумблером: иконка в чипе, название, пояснение и переключатель.
-///
-/// Иконка необязательна: в настройках уведомлений строки идут без неё.
 class FToggleRow extends StatelessWidget {
   const FToggleRow({
     super.key,
@@ -2918,10 +2820,6 @@ class FToggleRow extends StatelessWidget {
   }
 }
 
-/// Тишина по одному рейсу: `mute_hours` от 0 до 168 (§9.7). Ноль снимает её.
-///
-/// [hours] равен `null`, когда действует тишина, заданная раньше и не
-/// совпадающая с вариантами на экране.
 class FMuteCard extends StatelessWidget {
   const FMuteCard({
     super.key,
@@ -2933,7 +2831,6 @@ class FMuteCard extends StatelessWidget {
   final int? hours;
   final ValueChanged<int> onChanged;
 
-  /// Время окончания действующей тишины, если она уже есть.
   final String? mutedUntil;
 
   static const _choices = <int>[0, 1, 8, 24, 168];
@@ -2975,10 +2872,6 @@ class FMuteCard extends StatelessWidget {
   }
 }
 
-/// Поле-кнопка на небе: мелкая подпись, значение и уголок.
-///
-/// Такими на экране слежения набраны «TARİX» и «GEDİŞ»: значение выбирается
-/// не вводом, а на другом экране.
 class FHeroPickField extends StatelessWidget {
   const FHeroPickField({
     super.key,

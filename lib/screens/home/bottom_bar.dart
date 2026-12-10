@@ -101,9 +101,6 @@ class _BottomBarState extends State<BottomBar> {
                         onChanged: widget.onChanged,
                         isDark: isDark,
                       ),
-                      // Радар — такая же вкладка, как остальные: индекс 5,
-                      // свой корневой экран в стеке вкладок. В ряду он стоит
-                      // третьим, как в макете.
                       BottomNavigationItem(
                         index: 5,
                         selectedIndex: widget.selectedIndex,
@@ -115,8 +112,6 @@ class _BottomBarState extends State<BottomBar> {
                       _CenterPostButton(
                         onTap: () => widget.onChanged(2),
                       ),
-                      // Билеты — индекс 6, чтобы не сдвигать индексы остальных
-                      // вкладок. В ряду стоят сразу за «+», как в макете.
                       BottomNavigationItem(
                         index: 6,
                         selectedIndex: widget.selectedIndex,
@@ -213,8 +208,6 @@ class BottomNavigationItem extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 2),
-            // Пунктов шесть: на узком экране длинная подпись ужимается,
-            // а не переносится на вторую строку.
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(

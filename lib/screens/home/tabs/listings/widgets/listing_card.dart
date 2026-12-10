@@ -157,12 +157,6 @@ class _ListingCardState extends State<ListingCard> {
 
   bool get _isTrip => widget.listing.isTrip;
 
-  /// Просроченное объявление в чужой ленте: карточка остаётся на месте,
-  /// но приглушена и без кнопки предложения. Владелец в «Elanlarım» видит
-  /// свою карточку как раньше — со статусом и кнопкой «Repost».
-  ///
-  /// Превью продвижения ([ListingCard.promotionTypeOverride]) показывает,
-  /// как объявление будет выглядеть с VIP, — его не серим.
   bool get _expired =>
       widget.listing.isExpired &&
       !widget.isOwner &&
@@ -170,7 +164,6 @@ class _ListingCardState extends State<ListingCard> {
 
   bool get _readonly => widget.listing.isFull && !widget.isOwner && !_expired;
 
-  /// Приглушённый акцент — и для «мест нет», и для просроченного.
   bool get _muted => _readonly || _expired;
 
   Color _accentOf(bool isDark) {
@@ -187,8 +180,6 @@ class _ListingCardState extends State<ListingCard> {
     return _isTrip ? const Color(0xFF0271EB) : const Color(0xFFF59E0B);
   }
 
-  /// Цена и вес: у просроченного — нейтральный серый, чтобы карточка
-  /// не тянула взгляд.
   Color _figureColor(Color textColor, bool isDark) {
     if (!_expired) return textColor;
     return isDark ? WawatDark.textSecondary : const Color(0xFF64748B);
@@ -219,8 +210,6 @@ class _ListingCardState extends State<ListingCard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final readonly = _readonly;
     final expired = _expired;
-    // Просроченная карточка — обычный белый фон, радиус и тень: она не
-    // «сломанная», а неактивная. Приглушается только содержимое.
     final cardColor = readonly
         ? (isDark ? WawatDark.surfaceAlt : const Color(0xFFF8FAFC))
         : cCard(isDark);
@@ -404,8 +393,6 @@ class _ListingCardState extends State<ListingCard> {
                   icon: _isFavorited
                       ? PhosphorIconsFill.heart
                       : PhosphorIconsRegular.heart,
-                  // Избранное у просроченного работает (сервер принимает),
-                  // поэтому сердечко не гасим — оно остаётся живым цветом.
                   color: _isFavorited
                       ? (_expired ? _liveAccentOf(isDark) : _accentOf(isDark))
                       : cFaint(isDark),
@@ -903,9 +890,6 @@ class _ListingCardState extends State<ListingCard> {
 
   Widget _buildPublicActions(Color textColor, bool isDark) {
     if (_expired) {
-      // Предложение на просроченное сервер отклонит — кнопки нет совсем.
-      // Написать владельцу можно: чат открывается по пользователю, а не
-      // по объявлению. Кнопка нейтральная, без брендового цвета.
       return _ActionButton(
         label: tr('common.message', 'Mesaj'),
         icon: PhosphorIconsRegular.chatCircle,
@@ -926,7 +910,6 @@ class _ListingCardState extends State<ListingCard> {
       children: [
         Expanded(
           flex: 3,
-          // Правило верификации: кнопка остаётся, но с замком.
           child: ListenableBuilder(
             listenable: VerificationGate.instance,
             builder: (context, _) => _ActionButton(
@@ -1447,9 +1430,6 @@ class _RouteLine extends StatelessWidget {
   final bool isTrip;
   final bool isDark;
 
-  /// Просроченное объявление: в тёмной теме точки и пунктир тоже серые —
-  /// синий конец маршрута выглядел бы «живым» на приглушённой карточке.
-  /// В светлой теме они и так берут приглушённый [accent].
   final bool muted;
 
   const _RouteLine({

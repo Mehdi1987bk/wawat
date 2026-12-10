@@ -14,12 +14,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import 'flight_instances_screen.dart';
 
-/// `flight/calendar` — в какие дни летает этот номер.
-///
-/// `GET /flights/{number}/dates?from&to` отдаёт только строки дат — ни времён,
-/// ни статусов там нет. Поэтому выбранный день — это второй запрос
-/// (`/flights/{number}/{date}`), и он делается лишь после нажатия: месяц
-/// целиком не выгружается.
 class FlightCalendarScreen extends StatefulWidget {
   const FlightCalendarScreen({
     super.key,
@@ -31,7 +25,6 @@ class FlightCalendarScreen extends StatefulWidget {
   final String number;
   final String displayNumber;
 
-  /// Дата, с которой пришли: её месяц показывается первым.
   final String? selected;
 
   @override
@@ -106,7 +99,6 @@ class _FlightCalendarScreenState extends State<FlightCalendarScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      // Сам день уже известен — ошибка одного запроса не ломает календарь.
       setState(() => _dayLoading = false);
     }
   }
@@ -171,7 +163,6 @@ class _FlightCalendarScreenState extends State<FlightCalendarScreen> {
     final d = fDark(context);
     final first = DateTime(_month.year, _month.month, 1);
     final total = DateTime(_month.year, _month.month + 1, 0).day;
-    // В календаре приложения неделя начинается с понедельника.
     final lead = first.weekday - 1;
     final cells = <Widget>[];
     for (var i = 0; i < lead; i++) {

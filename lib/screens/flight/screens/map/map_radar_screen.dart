@@ -30,18 +30,6 @@ import '../watch/watch_center_screen.dart';
 import 'map_filters_screen.dart';
 import 'map_layers_screen.dart';
 
-/// `map/radar` и `map/radar-estimated` — отслеживаемые рейсы на карте.
-///
-/// Один экран на две страницы прототипа: отличие только в том, какие рейсы
-/// в списке и какая подпись сверху. Запроса «все самолёты в районе» в нашем
-/// API нет (§9.2), поэтому радар строится только из подписок, а позицию по
-/// каждой даёт `/detail`.
-///
-/// Открытый экран раз в 90 секунд перезапрашивает только рейсы в воздухе.
-///
-/// Замеренная правда (§5): в бакинском трафике `location` не приходит ни у
-/// одного рейса. Поэтому «мövqeli» почти всегда ноль, метка ставится по доле
-/// пути, и это нормальная работа экрана, а не пустое состояние.
 class MapRadarScreen extends StatefulWidget {
   const MapRadarScreen({
     super.key,
@@ -49,10 +37,8 @@ class MapRadarScreen extends StatefulWidget {
     this.focus,
   });
 
-  /// Страница `map/radar-estimated`: в списке только рейсы без позиции.
   final bool estimatedOnly;
 
-  /// Какой рейс показать в центре — переход с карточки рейса «Tam ekran».
   final FlightKey? focus;
 
   @override
@@ -69,8 +55,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
   bool _loading = true;
   bool _locating = false;
 
-  /// Центр и масштаб задаёт экран, как только человек тронул карту или
-  /// нажал «к моему месту» — после этого автоподгонка под точки мешает.
   bool _cameraTaken = false;
 
   @override
@@ -120,10 +104,7 @@ class _MapRadarScreenState extends State<MapRadarScreen>
     if (mounted) setState(() => _data = next);
   }
 
-  // ─────────────────────────── Что на экране ───────────────────────────
 
-  /// Рейсы после фильтров. На странице «təxmini» остаются только те, у кого
-  /// позиции нет, — именно про них там и написано.
   List<RadarFlight> get _flights {
     final filtered = fRadarFiltered(_data.flights, _prefs);
     if (!widget.estimatedOnly) return filtered;
@@ -138,7 +119,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
           ? ft('radar_estimated_title', 'Təxmini radar')
           : ft('radar_title', 'Radar'),
       section: widget.estimatedOnly ? null : FlightSection.map,
-      // Пока рейсов нет, фильтровать нечего — воронка только сбивает.
       actions: [
         if (_data.flights.isNotEmpty)
           FSkyAction(
@@ -199,15 +179,12 @@ class _MapRadarScreenState extends State<MapRadarScreen>
     ];
   }
 
-  /// Пустой радар — заглушка поверх пустой карты мира: так сразу видно, что
-  /// это карта и что на ней появится.
   Widget _empty() {
     final d = fDark(context);
     final screen = cScreen(d);
     return FMapFrame(
       height: 420,
       map: FFlightMap(
-        // Центр — наш регион, масштаб — весь Старый Свет.
         center: const LatLng(38, 45),
         zoom: 1.6,
         minZoom: 1,
@@ -255,8 +232,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
               'Giriş etsən, izlədiyin uçuşlar xəritədə görünəcək.',
             ),
       actions: [
-        // Гостю текст обещает «войди — и рейсы появятся», значит и кнопка —
-        // вход, а не переход к слежению, где его встретит тот же вход.
         if (signedIn)
           FPrimaryButton(
             label: ft('radar_to_watch', 'İzləməyə keç'),
@@ -285,7 +260,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
         tone: FTone.info,
       );
 
-  // ───────────────────────────── Карта ─────────────────────────────
 
   Widget _mapBlock(List<RadarFlight> flights) {
     final d = fDark(context);
@@ -304,8 +278,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
         );
       }
       final done = fRouteDone(arc, flight.progress);
-      // С живой позицией пройденная линия — настоящий `track[]`, без неё —
-      // доля пути на дуге.
       final flown = flight.hasPosition && flight.path.length > 1
           ? [
               for (final p in flight.path)
@@ -330,8 +302,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
 
       final location = flight.location;
       final live = flight.hasPosition;
-      // Позиции нет — метка ставится на дуге по доле пути. Нет и доли пути
-      // (рейс закончился или нет расписания) — метки нет вовсе, остаётся дуга.
       final point = live
           ? LatLng(location!.lat!, location.lon!)
           : (done.isEmpty ? null : done.last);
@@ -476,8 +446,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
     _map.move(camera.center, next);
   }
 
-  /// «Mövqeyimə gətirildi» — камера к телефону. Своей позиции в ответах нет,
-  /// она берётся у телефона и никуда не отправляется.
   Future<void> _locate() async {
     setState(() => _locating = true);
     final place = await FlightGeo.current();
@@ -511,7 +479,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
           ),
       };
 
-  // ───────────────────────────── Список ─────────────────────────────
 
   Widget _list(List<RadarFlight> flights) {
     final d = fDark(context);
@@ -567,8 +534,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
     );
   }
 
-  /// Быстрые чипы — те же настройки, что на экране фильтров, просто под
-  /// рукой. Второго механизма фильтрации здесь нет.
   Widget _quickChips() {
     final d = fDark(context);
     final airlines = fRadarAirlines(_data.flights);
@@ -659,7 +624,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
     );
   }
 
-  // ───────────────────────────── Переходы ─────────────────────────────
 
   void _openFlight(RadarFlight flight) => FlightNav.push(
         context,
@@ -672,9 +636,6 @@ class _MapRadarScreenState extends State<MapRadarScreen>
     FlightNav.push(context, AirportCardScreen(code: code));
   }
 
-  /// «Mənbələr» — какой поток работает. Код берётся у первого рейса списка:
-  /// отдельного «общего» экрана потоков у аэропортов нет, он всегда про
-  /// конкретный аэропорт.
   void _openFeeds() {
     final code = _flights
         .map((flight) => flight.departureCode ?? flight.arrivalCode)

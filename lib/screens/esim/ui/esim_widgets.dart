@@ -12,8 +12,6 @@ import '../data/esim_models.dart';
 import '../esim_api.dart';
 import '../esim_text.dart';
 
-/// Круг 40×40 с флагом страны; для региона — глобус-полушарие, для global —
-/// глобус, оба фирменного цвета на мягкой подложке (§6, компонент `dest`).
 class EsimFlag extends StatelessWidget {
   const EsimFlag({
     super.key,
@@ -59,9 +57,6 @@ class EsimFlag extends StatelessWidget {
   }
 }
 
-/// Нижняя закреплённая панель с кнопкой и, по желанию, строкой над ней.
-/// Инсет ОС резервируется через `SafeArea` — правило приложения для Android 15
-/// edge-to-edge, хардкодить нельзя.
 class EsimBottomBar extends StatelessWidget {
   const EsimBottomBar({super.key, required this.child, this.above});
 
@@ -93,7 +88,6 @@ class EsimBottomBar extends StatelessWidget {
   }
 }
 
-/// Подпись под нижней кнопкой: мелкий приглушённый текст по центру.
 class EsimBottomNote extends StatelessWidget {
   const EsimBottomNote(this.text, {super.key, this.center = true});
   final String text;
@@ -114,8 +108,6 @@ class EsimBottomNote extends StatelessWidget {
   }
 }
 
-/// Цветной блок-подсказка: иконка в квадрате слева, текст справа. Используется
-/// для IP-заметки (жёлтый), «не удаляй eSIM» (красный), «мало осталось» и т.п.
 class EsimNoteBlock extends StatelessWidget {
   const EsimNoteBlock({
     super.key,
@@ -191,7 +183,6 @@ class EsimNoteBlock extends StatelessWidget {
   }
 }
 
-/// Нумерованный шаг: синий кружок с номером слева, текст справа.
 class EsimStepRow extends StatelessWidget {
   const EsimStepRow({
     super.key,
@@ -274,8 +265,6 @@ class EsimStepRow extends StatelessWidget {
   }
 }
 
-/// Строка «значение + кнопка копирования» для ручного ввода (экран 13) и
-/// ICCID (экран 15).
 class EsimCopyRow extends StatelessWidget {
   const EsimCopyRow({
     super.key,
@@ -352,7 +341,6 @@ class EsimCopyRow extends StatelessWidget {
   }
 }
 
-/// Степпер «− N +» с пределами, для выбора числа дней посуточного пакета.
 class EsimStepper extends StatelessWidget {
   const EsimStepper({
     super.key,
@@ -413,8 +401,6 @@ class EsimStepper extends StatelessWidget {
       );
 }
 
-/// Кольцевая диаграмма остатка (экран 15): крупное число в центре, подпись под
-/// ним. Цвет кольца — brand / amber (мало) / red (пусто).
 class EsimRing extends StatelessWidget {
   const EsimRing({
     super.key,
@@ -426,7 +412,7 @@ class EsimRing extends StatelessWidget {
     this.size = 188,
   });
 
-  final double fraction; // 0..1 — заполненная (остаток) доля
+  final double fraction;
   final Color color;
   final String centerValue;
   final String centerUnit;
@@ -536,7 +522,6 @@ class _RingPainter extends CustomPainter {
       old.fraction != fraction || old.color != color || old.track != track;
 }
 
-/// Тонкий прогресс-бар остатка (brand/amber/red) для карточек.
 class EsimBar extends StatelessWidget {
   const EsimBar({super.key, required this.fraction, required this.color});
   final double fraction;
@@ -556,7 +541,6 @@ class EsimBar extends StatelessWidget {
   }
 }
 
-/// Плитка статистики (экран 15): крупное значение, подпись под ним.
 class EsimStatTile extends StatelessWidget {
   const EsimStatTile({super.key, required this.value, required this.label});
   final String value;
@@ -602,8 +586,6 @@ class EsimStatTile extends StatelessWidget {
   }
 }
 
-/// Единый вид ошибки eSIM по [EsimApiError] (§2): нет сети — предупреждение,
-/// 404 — «не найдено», 503 — сервис недоступен, остальное — сообщение сервера.
 class EsimErrorView extends StatelessWidget {
   const EsimErrorView({
     super.key,
@@ -665,7 +647,6 @@ class EsimErrorView extends StatelessWidget {
       );
 }
 
-/// Лист-шторка в стиле приложения: ручка сверху, скруглённый верх, скролл.
 Future<T?> showEsimSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,

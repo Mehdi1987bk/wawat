@@ -15,19 +15,7 @@ import '../../ui/flight_widgets.dart';
 import '../airport/airport_list_screen.dart';
 import 'link_attach_screen.dart';
 
-/// `link/route-pick` — выбор рейса для объявления.
-///
-/// Единственный путь заполнить объявление данными рейса (§4.1): города и
-/// дата → `GET /routes/{from}/{to}/{date}` → человек выбирает рейс из списка.
-/// По одному номеру заполнить нельзя: в один день номер может выполнять
-/// несколько плеч, и ответ по номеру тоже массив.
-///
-/// В списке остаются только предстоящие вылеты: у объявления `flight_date`
-/// проверяется как `after_or_equal:today`, а время проходит правило
-/// `DepartureNotPassed` — улетевший рейс вернул бы 422.
 class LinkRoutePickScreen extends StatefulWidget {
-  /// Лиманы приходят заполненными, когда экран открыт с готового маршрута —
-  /// например с калькулятора расстояния.
   const LinkRoutePickScreen({super.key, this.from, this.to});
 
   final AirportSummary? from;
@@ -285,7 +273,6 @@ class _LinkRoutePickScreenState extends State<LinkRoutePickScreen> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
-      // Прошедшая дата у объявления не проходит валидацию: `after_or_equal:today`.
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 365)),
     );
@@ -326,8 +313,6 @@ class _LinkRoutePickScreenState extends State<LinkRoutePickScreen> {
     }
   }
 
-  /// Улетевшие рейсы из списка выбора убираются: объявление с таким временем
-  /// сервер отклонит (`DepartureNotPassed`).
   List<FlightSummary> _upcoming(List<FlightSummary> all) {
     final now = DateTime.now().toUtc();
     final list = all.where((flight) {

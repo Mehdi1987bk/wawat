@@ -16,8 +16,6 @@ import '../esim_text.dart';
 import '../ui/esim_widgets.dart';
 import 'esim_destination_screen.dart';
 
-/// Экран 3 — поиск по направлениям. С 2 символов, debounce 300 мс, предыдущий
-/// запрос отменяется.
 class EsimSearchScreen extends StatefulWidget {
   const EsimSearchScreen({super.key});
 
@@ -276,7 +274,6 @@ class _EsimSearchScreenState extends State<EsimSearchScreen> {
     );
   }
 
-  /// Карточка-строка результата поиска с заголовком-виджетом (для подсветки).
   Widget _card({
     required Widget leading,
     required Widget title,
@@ -336,7 +333,6 @@ class _EsimSearchScreenState extends State<EsimSearchScreen> {
         ),
       );
 
-  /// Подсветка совпавшей части названия, когда ввод — его подстрока.
   Widget _highlight(String name, bool d) {
     final q = _query.toLowerCase();
     final lower = name.toLowerCase();
@@ -346,7 +342,7 @@ class _EsimSearchScreenState extends State<EsimSearchScreen> {
       fontWeight: FontWeight.w700,
       color: cText(d),
     );
-    if (at < 0) return _plainTitle(name, d); // перевод/транслит — без подсветки
+    if (at < 0) return _plainTitle(name, d);
     return RichText(
       text: TextSpan(
         style: style,

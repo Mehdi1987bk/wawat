@@ -93,11 +93,7 @@ void openNotification(
       );
       break;
     case 'flight':
-      // A flight is the triple number + date + departure airport: without the
-      // params the card would open some other leg of the same number.
       final number = id ?? extra('number');
-      // A payload without the date is not expected; today keeps the card
-      // openable instead of building a broken address.
       final flightDate = extra('flight_date') ?? fApiDate(DateTime.now());
       _push(
         nav,
@@ -116,8 +112,6 @@ void openNotification(
       );
       break;
     case 'esim':
-      // Пуши eSIM (esim_ready, esim_low_data) открывают карточку eSIM —
-      // экран 15 с жёлтым блоком экрана 16, если трафика мало.
       final esimId = id ?? extra('esim_id');
       _push(
         nav,

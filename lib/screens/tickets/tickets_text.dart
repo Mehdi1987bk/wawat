@@ -1,8 +1,5 @@
 import '../../services/localization_service.dart';
 
-/// Запасные переводы вкладки билетов, пока бэкенд не добавил ключи в CMS
-/// (заявка — docs/i18n-new-keys.json). Как только ключ появится в `/content`,
-/// `tr()` отдаст текст из CMS.
 const Map<String, String> _navFallbacks = {
   'az': 'Bilet',
   'en': 'Tickets',

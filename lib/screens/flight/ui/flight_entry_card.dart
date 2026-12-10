@@ -7,11 +7,6 @@ import '../flight_text.dart';
 import 'flight_tokens.dart';
 import 'flight_widgets.dart';
 
-/// Вход в раздел рейсов с главной вкладки.
-///
-/// Счётчик отслеживаемых рейсов берётся **только из кэша**: карточка висит на
-/// главной и своего запроса не делает — иначе каждый вход в приложение тратил
-/// бы минутный бюджет раздела до того, как человек вообще туда собрался.
 class FlightEntryCard extends StatelessWidget {
   const FlightEntryCard({super.key, this.margin = EdgeInsets.zero});
 

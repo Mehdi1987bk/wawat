@@ -32,23 +32,6 @@ import '../watch/watch_center_screen.dart';
 import '../watch/watch_route_new_screen.dart';
 import 'search_empty_screen.dart';
 
-/// `search/home` + `search/results` + `search/loading` + `search/throttled`
-/// + `search/error` — один экран с состояниями.
-///
-/// Пока поле пустое, видны отслеживаемые рейсы и история поиска; как только
-/// набрано два символа, то же место занимают результаты. Отдельных экранов
-/// под «идёт загрузка» и «слишком часто» нет: это состояния того же списка —
-/// иначе возврат «назад» уводил бы человека из поиска.
-///
-/// Три запроса (`/flights/search`, `/airports/search`, `/aircraft/search`)
-/// уходят параллельно, не раньше двух символов и не чаще раза в 400 мс
-/// (§4.4). Сбой одного не гасит два других: категории независимы.
-///
-/// Отличие от прототипа (§16): в найденной строке рейса нет маршрута,
-/// авиакомпании и времени. `/flights/search` отдаёт **только строки
-/// номеров**; маршрут и час требуют отдельного запроса `/flights/{number}/
-/// {date}` на каждую строку, а минутный бюджет гостя — 15 запросов. Поэтому
-/// запрос уходит по касанию, а не на каждую строку списка.
 class SearchHomeScreen extends StatefulWidget {
   const SearchHomeScreen({super.key, this.autofocus = false});
 
@@ -79,7 +62,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
   bool _signedIn = false;
   bool _opening = false;
 
-  /// Дата, на которую открывается найденный номер (§9.3: номер → дата → #3).
   DateTime _date = DateTime.now();
 
   @override
@@ -102,8 +84,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Блок «İzlədiyim uçuşlar». Гостю запрос не отправляется вовсе: эндпоинт
-  /// слежения единственный, который отвечает `401`.
   Future<void> _loadWatches() async {
     final token = await sl.get<CacheManager>().getToken();
     final signedIn = token != null && token.isNotEmpty;
@@ -115,7 +95,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
       if (!mounted) return;
       setState(() => _watches = result.data ?? const []);
     } catch (_) {
-      // Блок необязательный: без него экран поиска работает полностью.
     }
   }
 
@@ -167,7 +146,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
 
     for (final item in results) {
       if (item is FlightError) {
-        // Хватит первой: показывать три одинаковых сообщения незачем.
         error ??= item;
         continue;
       }
@@ -185,8 +163,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
       _airports = foundAirports;
       _aircraft = foundAircraft;
       _stale = stale;
-      // Ошибка показывается только если не осталось ни одной категории:
-      // один упавший запрос не должен прятать два удачных.
       _error = (foundNumbers.isEmpty &&
               foundAirports.isEmpty &&
               foundAircraft.isEmpty)
@@ -247,9 +223,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
               ),
               const SizedBox(height: 14),
             ],
-            // Ключ обязателен: на втором символе заголовок над полем исчезает,
-            // и без ключа Flutter пересоздаёт поле заново — фокус теряется,
-            // клавиатура закрывается посреди набора.
             FHeroSearchField(
               key: const ValueKey('flight-search-field'),
               controller: _controller,
@@ -307,9 +280,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
     );
   }
 
-  /// Четыре подсказки прототипа. Это не фильтры поиска, а переходы: по полю
-  /// ищутся все три категории сразу, а маршрут вообще ищется не поиском, а
-  /// `GET /routes/{from}/{to}/{date}`.
   Widget _modes() {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -393,7 +363,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
     return _start();
   }
 
-  // ─────────────────────────── пустое поле ───────────────────────────
 
   List<Widget> _start() {
     final recents = _store.recents;
@@ -563,7 +532,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
     }
   }
 
-  // ──────────────────────────── результаты ────────────────────────────
 
   List<Widget> _results() {
     if (_searching && _total == 0) return const [FListSkeleton(rows: 5)];
@@ -729,10 +697,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
     FlightNav.push(context, AircraftPassportScreen(registration: reg));
   }
 
-  /// Один номер — это ещё не рейс (§4.1): у одного номера за день может быть
-  /// два плеча. Поэтому по касанию уходит `/flights/{number}/{date}`, и
-  /// дальше развилка: один рейс — карточка, несколько — выбор плеча, ноль —
-  /// экран «такого рейса в этот день нет».
   Future<void> _openNumber(String number) async {
     if (_opening) return;
     setState(() => _opening = true);
@@ -741,10 +705,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
       final result = await _repo.flights(number, date);
       if (!mounted) return;
       final flights = result.data ?? const <FlightSummary>[];
-      // В ответе поиска `display_number` нет — приходят только сжатые
-      // строки вроде «TK333». Где ставить пробел, знает лишь справочник
-      // авиакомпаний (J2, 4U, 2B — код бывает из буквы и цифры), поэтому
-      // красивую форму берём из первого же найденного рейса.
       final display = flights.isEmpty
           ? number.toUpperCase()
           : flights.first.displayNumber;
@@ -764,7 +724,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
         ),
       );
       if (flights.isEmpty) {
-        // Второй запрос отличает «нет такого номера» от «не та дата».
         final dates = await _datesOf(number);
         if (!mounted) return;
         FlightNav.push(
@@ -821,8 +780,6 @@ class _SearchHomeScreenState extends State<SearchHomeScreen> {
     setState(() => _date = picked);
   }
 
-  /// `null` — второй запрос не прошёл: тогда утверждать, что номера не
-  /// существует, оснований нет.
   Future<List<String>?> _datesOf(String number) async {
     try {
       final result = await _repo.flightDates(number);

@@ -14,23 +14,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import 'aircraft_passport_screen.dart';
 
-/// `aircraft/fleet` — парк авиакомпании по моделям.
-///
-/// `GET /airlines/{kod}/fleet` отдаёт ответ провайдера как есть: camelCase,
-/// `offset` вместо номера страницы и `hasNextPage` вместо общего числа
-/// страниц. Разбивки по моделям и счёта «19 пассажирских / 2 грузовых» в
-/// ответе нет — и то и другое считается здесь, по `items[]` (§9.5).
-///
-/// Поэтому страницы догружаются до `hasNextPage == false`: по половине парка
-/// группы вышли бы неверными. Чтобы один вход на экран не съел минутный
-/// бюджет (§4.4), за раз берётся [_maxPages] страниц по сто бортов, а
-/// остаток человек догружает кнопкой — у AZAL весь парк умещается в первую
-/// страницу.
-///
-/// Отличие от прототипа (§16): в макете строка модели ведёт сразу в паспорт
-/// борта, хотя в группе их двенадцать и какой из них открыть — непонятно.
-/// Здесь строка раскрывается на месте и показывает свои борта, каждый со
-/// своим паспортом.
 class AircraftFleetScreen extends StatefulWidget {
   const AircraftFleetScreen({
     super.key,
@@ -38,7 +21,6 @@ class AircraftFleetScreen extends StatefulWidget {
     this.airlineName,
   });
 
-  /// IATA или ICAO компании — эндпоинт принимает оба.
   final String airlineCode;
   final String? airlineName;
 
@@ -47,8 +29,6 @@ class AircraftFleetScreen extends StatefulWidget {
 }
 
 class _AircraftFleetScreenState extends State<AircraftFleetScreen> {
-  /// §9.5: `per_page=50`, страницы тянутся все, пока `hasNextPage`. Предел
-  /// только от зацикливания: 2000 бортов нет ни у одной авиакомпании.
   static const _perPage = 50;
   static const _maxPages = 40;
 
@@ -72,7 +52,6 @@ class _AircraftFleetScreenState extends State<AircraftFleetScreen> {
 
   Future<void> _load() async {
     setState(() {
-      // Список тут же очищается, так что скелетон нужен и при обновлении жестом.
       _loading = true;
       _error = null;
       _items.clear();
@@ -89,8 +68,6 @@ class _AircraftFleetScreenState extends State<AircraftFleetScreen> {
     if (mounted) setState(() => _loadingMore = false);
   }
 
-  /// Тянет страницы подряд, пока сервер говорит, что есть ещё, и пока не
-  /// кончился разрешённый на один заход запас.
   Future<void> _fetch({required int pages}) async {
     for (var i = 0; i < pages; i++) {
       try {
@@ -113,8 +90,6 @@ class _AircraftFleetScreenState extends State<AircraftFleetScreen> {
         if (!_hasNext) return;
       } catch (e) {
         if (!mounted) return;
-        // Уже загруженное на экране остаётся: половина парка полезнее
-        // пустого экрана с ошибкой.
         if (_items.isEmpty) _error = FlightError.from(e);
         _hasNext = false;
         return;
@@ -259,8 +234,6 @@ class _AircraftFleetScreenState extends State<AircraftFleetScreen> {
     ];
   }
 
-  /// Группировка по модели — её в ответе нет, считается здесь. Внутри группы
-  /// борта идут по номеру, сами группы — от большой к малой.
   List<_Group> _groups() {
     final map = <String, List<FleetItem>>{};
     for (final item in _items) {
@@ -292,7 +265,6 @@ class _Group {
 
   bool get allCargo => items.every((item) => item.isFreighter);
 
-  /// «4K-AZ81 · 4K-AZ82 · 4K-AZ83 …» — первые три номера группы.
   String get sample {
     final regs = items
         .map((item) => item.reg)
@@ -305,9 +277,6 @@ class _Group {
   }
 }
 
-/// Строка модели. Свёрнутая выглядит как в прототипе; раскрытая показывает
-/// борта группы, потому что «открыть паспорт» без выбора борта смысла не
-/// имеет.
 class _GroupCard extends StatefulWidget {
   const _GroupCard({required this.group, required this.airline});
 

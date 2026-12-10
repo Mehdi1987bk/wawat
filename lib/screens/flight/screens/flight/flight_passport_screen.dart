@@ -8,11 +8,6 @@ import '../../flight_text.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `flight/passport` — паспорт рейса.
-///
-/// Всё из `/detail`, своего запроса нет: позывной, код-шеринг, грузовой ли
-/// рейс и расстояние по большой дуге. Мили берутся из километров
-/// (1 NM = 1,852 км) — отдельного поля в ответе нет.
 class FlightPassportScreen extends StatelessWidget {
   const FlightPassportScreen({super.key, required this.detail});
 
@@ -151,7 +146,6 @@ class FlightPassportScreen extends StatelessWidget {
     return '${iata ?? '—'} / ${icao ?? '—'}';
   }
 
-  /// `1 892 km · 1 022 NM`
   String? get _distance {
     final km = detail.greatCircleKm;
     if (km == null) return null;

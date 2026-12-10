@@ -15,7 +15,6 @@ import '../ui/esim_widgets.dart';
 import 'esim_device_sheet.dart';
 import 'esim_order_screen.dart';
 
-/// Экраны 4/5/6 — направление: стандартные и посуточные пакеты страны, регион.
 class EsimDestinationScreen extends StatefulWidget {
   const EsimDestinationScreen({super.key, required this.code});
 
@@ -32,7 +31,7 @@ class _EsimDestinationScreenState extends State<EsimDestinationScreen> {
   EsimApiError? _error;
   EsimDestinationDetail? _detail;
 
-  int _tab = 0; // 0 — стандартные, 1 — посуточные
+  int _tab = 0;
   String? _selectedStandardId;
   String? _selectedDailyId;
   int _days = 5;
@@ -74,7 +73,6 @@ class _EsimDestinationScreenState extends State<EsimDestinationScreen> {
     }
   }
 
-  /// По умолчанию — пакет с `badge = popular`, иначе первый.
   String? _defaultPick(List<EsimPackage> list) {
     if (list.isEmpty) return null;
     final popular = list.where((p) => p.badge == 'popular');
@@ -240,7 +238,6 @@ class _EsimDestinationScreenState extends State<EsimDestinationScreen> {
     );
   }
 
-  // ───────────────── стандартные пакеты (экран 4) ─────────────────
 
   List<Widget> _standardBody(bool d, EsimDestinationDetail detail) {
     final selected = detail.standard
@@ -389,7 +386,6 @@ class _EsimDestinationScreenState extends State<EsimDestinationScreen> {
     );
   }
 
-  // ───────────────── посуточные пакеты (экран 5) ─────────────────
 
   List<Widget> _dailyBody(bool d, EsimDestinationDetail detail) {
     final selected = detail.daily.firstWhere((p) => p.id == _selectedDailyId,
@@ -514,7 +510,6 @@ class _EsimDestinationScreenState extends State<EsimDestinationScreen> {
     );
   }
 
-  // ───────────────── охват региона (экран 6) ─────────────────
 
   Widget _coverageRow(bool d, EsimDestinationDetail detail) => FListRow(
         icon: PhosphorIconsBold.mapPin,
@@ -538,7 +533,6 @@ class _EsimDestinationScreenState extends State<EsimDestinationScreen> {
     );
   }
 
-  // ───────────────── нижняя панель ─────────────────
 
   Widget? _bottom(bool d, EsimDestinationDetail detail) {
     final daily = _tab == 1 ||
@@ -607,7 +601,6 @@ class _EsimDestinationScreenState extends State<EsimDestinationScreen> {
   }
 
   Future<void> _continue(EsimPackage pkg, bool daily) async {
-    // Не поддерживает → сначала лист экрана 8 (покупку не блокируем).
     if (_supportsEsim == false) {
       showEsimDeviceSheet(
         context,
@@ -637,7 +630,6 @@ class _EsimDestinationScreenState extends State<EsimDestinationScreen> {
   }
 }
 
-/// Лист охвата региона: поиск по странам + список.
 class _CoverageSheet extends StatefulWidget {
   const _CoverageSheet({required this.detail, required this.controller});
   final EsimDestinationDetail detail;

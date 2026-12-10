@@ -101,8 +101,6 @@ class _ChatConversationScreenState
 
   bool _gateWasRequired = false;
 
-  /// Верификация пройдена (или правило выключили), пока открыт чат:
-  /// перечитать разговор — сервер вернёт `can_send_message = true`.
   void _onVerificationGate() {
     final required = VerificationGate.instance.required;
     if (_gateWasRequired && !required && mounted) {

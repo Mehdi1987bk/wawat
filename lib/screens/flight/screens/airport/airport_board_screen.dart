@@ -23,22 +23,6 @@ import '../flight/flight_card_screen.dart';
 import 'airport_board_filter_screen.dart';
 import 'airport_feeds_screen.dart';
 
-/// `airport/departures` и `airport/arrivals` — одно табло с переключателем.
-///
-/// Эндпоинт один (`/board`), меняется только `direction`, поэтому и экран
-/// один: две копии разошлись бы при первой правке строки.
-///
-/// Из полей табло строится так: `*_local` — это **расписание**
-/// (`scheduled.local`); если есть задержка, зачёркнутым показывается именно
-/// оно, а крупным — расписание плюс `*_delay_minutes`. Сортировка — по
-/// крупному времени.
-///
-/// Чего в ответе табло нет и чего поэтому нет в строке: выхода, стойки
-/// регистрации, баггажной лены (они только в `/detail`, то есть запрос на
-/// строку) и названия города — код раскрывается нашим каталогом лиманов.
-///
-/// Бейдж «Cədvəl üzrə» / «Canlı» берётся из `/feeds`: в Баку поток живых
-/// обновлений лежит, `is_live` у всех строк `false`, и писать «Canlı» нельзя.
 class AirportBoardScreen extends StatefulWidget {
   const AirportBoardScreen({
     super.key,
@@ -75,15 +59,12 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
     super.initState();
     _airport = widget.airport;
     _load();
-    // Тик идёт через «обновление жестом»: без скелетона и без потери табло.
     startAutoRefresh(
       const Duration(seconds: 60),
       () => FlightRepository.refreshing(_load),
     );
   }
 
-  /// Смещение лимана даёт сервер (`local_time`) — на телефоне своя зона, и
-  /// окно «следующие два часа» по ней уехало бы.
   DateTime get _localNow => jLocalNow(_airport?.localTime) ?? DateTime.now();
 
   Future<void> _load({bool force = false}) async {
@@ -98,7 +79,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
         if (!mounted) return;
         _airport = result.data;
       } catch (_) {
-        // Карточка лимана тут нужна только для местного времени и зоны.
       }
     }
     try {
@@ -127,7 +107,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        // Неудачное обновление не стирает уже показанное табло (§3, 429).
         if (_flights.isEmpty || !FlightRepository.isPullRefresh) {
           _error = FlightError.from(e);
         }
@@ -136,8 +115,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
     }
   }
 
-  /// `from` без `to` сервер не принимает (`required_with`), поэтому окно
-  /// всегда парное; пустое окно означает серверное «−2 часа → +10 часов».
   (String, String)? _window() {
     final hours = _filter.hours;
     if (hours != null) {
@@ -152,8 +129,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
     return (fApiLocalWindow(from), fApiLocalWindow(to));
   }
 
-  /// По `*_at` — лучшему известному времени в UTC. Часы с табло для этого не
-  /// годятся: окно бывает через полночь, и 00:10 встало бы раньше 23:50.
   List<FlightSummary> _sorted(List<FlightSummary> all) {
     final list = [...all];
     list.sort((a, b) {
@@ -246,7 +221,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
     );
   }
 
-  /// Живые данные или расписание — это свойство лимана, не рейса.
   Widget _sourceBadge() {
     final live = _feeds?.live.status;
     final isLive = live == FeedStatus.ok || live == FeedStatus.okPartial;
@@ -271,8 +245,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   String _windowLabel() {
-    // Окно, которое сервер применил на самом деле: выбранное в фильтре он
-    // может подрезать, а без фильтра выбирает сам.
     final shownFrom = jLocalWallClock(_meta?.from);
     final shownTo = jLocalWallClock(_meta?.to);
     if (shownFrom != null && shownTo != null) {
@@ -339,7 +311,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
     ];
   }
 
-  /// Серверного фильтра у этих двух нет — отбор на телефоне.
   List<FlightSummary> _visible() => _flights.where((flight) {
         if (!_filter.showCargo && flight.isCargo) return false;
         if (!_filter.showCanceled && FlightStatus.isCanceled(flight.status)) {
@@ -469,8 +440,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
     );
   }
 
-  /// §4.6: время прилёта прошло, а подтверждения нет — это «должен был
-  /// приземлиться», а не «приземлился».
   bool _unconfirmedLanding(FlightSummary flight) {
     final arrival = flight.arrivalAt;
     return _arrivals &&
@@ -485,8 +454,6 @@ class _AirportBoardScreenState extends State<AirportBoardScreen>
         FlightKey(
           number: flight.number,
           flightDate: flight.flightDate ?? fApiDate(DateTime.now()),
-          // На табло гедишей вылет — это наш лиман; на гелишах код вылета
-          // приходит в самой строке.
           departureCode: _arrivals ? flight.departureCode : widget.code,
         );
     FlightNav.push(context, FlightCardScreen(flightKey: key));

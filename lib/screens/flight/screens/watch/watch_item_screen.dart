@@ -15,16 +15,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import '../flight/flight_card_screen.dart';
 
-/// `watch/item` — карточка одной подписки.
-///
-/// Повторный `POST …/watch` перезаписывает подписку целиком: набор событий
-/// заменяется, а `mute_hours` без ключа сервер сбрасывает в `null`. Поэтому
-/// при сохранении остаток тишины пересылается заново — иначе «не беспокоить»
-/// молча пропало бы.
-///
-/// Привязанного объявления здесь нет намеренно: `listing_id` у подписки —
-/// внутреннее целое, а эндпоинты объявлений работают с ULID `public_id`,
-/// открыть объявление по этому значению нельзя (§15).
 class WatchItemScreen extends StatefulWidget {
   const WatchItemScreen({super.key, required this.watch});
 
@@ -43,7 +33,6 @@ class _WatchItemScreenState extends State<WatchItemScreen> {
         : widget.watch.events),
   };
 
-  /// Выбор человека. `null` — не трогал, текущая тишина сохраняется.
   int? _muteChoice;
 
   bool _saving = false;
@@ -183,7 +172,6 @@ class _WatchItemScreenState extends State<WatchItemScreen> {
     return parts.join(' · ');
   }
 
-  /// На карточке подписки у тумблеров пояснений нет — только названия.
   Widget _eventRow(String event, {required bool last}) {
     final visual = fWatchEventVisual(event);
     return FToggleRow(
@@ -201,9 +189,6 @@ class _WatchItemScreenState extends State<WatchItemScreen> {
     );
   }
 
-  /// Тишина для отправки: выбор человека, иначе остаток текущей — его нужно
-  /// переслать, иначе сервер снимет «не беспокоить». Нулём тишина как раз
-  /// снимается, поэтому меньше часа округляем вверх.
   int get _muteHours {
     final chosen = _muteChoice;
     if (chosen != null) return chosen;
@@ -219,8 +204,6 @@ class _WatchItemScreenState extends State<WatchItemScreen> {
     final key = widget.watch.key;
     if (key == null) return;
     if (_events.isEmpty) {
-      // Пустой массив сервер не принимает (`min:1`): «не присылать ничего» —
-      // это удалить подписку, а не сохранить её без событий.
       fToast(
         context,
         ft(
@@ -275,7 +258,6 @@ class _WatchItemScreenState extends State<WatchItemScreen> {
         FlightAuth.present(context);
         return;
       }
-      // 404 здесь не ошибка: подписки уже нет, значит цель достигнута.
       if (error.isNotFound) {
         fToast(context, ft('watch_item_stopped', 'İzləmə dayandırıldı'));
         Navigator.of(context).pop(true);

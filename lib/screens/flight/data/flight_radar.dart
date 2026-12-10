@@ -7,26 +7,16 @@ import 'models/flight.dart';
 import 'models/flight_enums.dart';
 import 'models/flight_watch.dart';
 
-/// Один рейс на радаре.
-///
-/// Список подписок уже содержит рейс целиком, но позиции в нём нет: её даёт
-/// только `/detail`. Поэтому строка живёт в двух частях — что известно из
-/// списка и что пришло из подробностей (§9.2).
 class RadarFlight {
   final FlightKey key;
   final String displayNumber;
 
-  /// Из списка подписок.
   final FlightSummary? listed;
 
-  /// Подробности: позиция, доля пути, высота и скорость.
   final FlightDetail? detail;
 
-  /// Есть подписка на сервере. На радаре других рейсов нет (§9.2), поле
-  /// живёт ради фильтра «только отслеживаемые».
   final bool watched;
 
-  /// Привязанное объявление — по нему работает фильтр «Bizim marşrutlar».
   final int? listingId;
 
   const RadarFlight({
@@ -58,17 +48,12 @@ class RadarFlight {
 
   FlightLocation? get location => detail?.location;
 
-  /// Пришла ли живая позиция. Нет — метка ставится по доле пути.
   bool get hasPosition => location?.hasPosition == true;
 
-  /// Доля пути. `null` — метки на карте нет вообще, остаётся одна дуга.
   double? get progress => detail?.progressPercent?.toDouble();
 
-  /// Пройденный путь из `track[]`. Пусто — линия рисуется по доле пути.
   List<TrackPoint> get path => detail?.track ?? const [];
 
-  /// Считается ли рейс «с позицией» в шапке: задание велит считать по
-  /// `is_live`, а не по наличию координат.
   bool get isLive => summary?.isLive == true;
 
   int? get altitudeM => location?.shownAltitudeM;
@@ -79,10 +64,8 @@ class RadarFlight {
   bool get isCargo => summary?.isCargo ?? false;
   bool get isCanceled => FlightStatus.isCanceled(status);
 
-  /// В воздухе — по статусу; `is_live` не всегда приходит у рейса без ADS-B.
   bool get airborne => FlightStatus.isInAir(status) || summary?.isLive == true;
 
-  /// Чем рейс отбирается в фильтре авиакомпаний.
   String? get airlineKey {
     final airline = summary?.airline;
     final value = airline?.iata ?? airline?.icao ?? airline?.name;
@@ -98,17 +81,13 @@ class RadarFlight {
   }
 }
 
-/// Что получилось собрать для радара.
 class FlightRadarData {
   final List<RadarFlight> flights;
 
-  /// Вошёл ли человек. Гостю подписки недоступны, и радар для него пуст.
   final bool signedIn;
 
-  /// `meta` списка подписок — отсюда берётся полоска «данные на …».
   final FlightMeta? meta;
 
-  /// Сколько рейсов осталось без запроса позиции: бюджет минуты не резиновый.
   final int withoutDetail;
 
   const FlightRadarData({
@@ -124,15 +103,7 @@ class FlightRadarData {
       flights.where((f) => !f.hasPosition && f.progress != null).length;
 }
 
-/// Сбор радара.
-///
-/// Запроса «все самолёты в районе» в нашем API нет (§9.2), поэтому радар
-/// строится **только из подписок**. По каждой уходит `/detail` — иначе
-/// позиции не будет. Повторный вход в пределах 30 секунд берёт прошлый ответ.
-/// Открытый экран перезапрашивает только рейсы в воздухе — [refreshAirborne].
 abstract final class FlightRadar {
-  /// Сколько рейсов за один вход спрашивается подробно. Минутный бюджет
-  /// авторизованного — 45 запросов; оставляем место остальным экранам.
   static const maxDetails = 20;
 
   static Future<FlightRadarData> load({bool force = false}) async {
@@ -166,8 +137,6 @@ abstract final class FlightRadar {
       try {
         detail = (await repo.flightDetail(row.key, force: force)).data;
       } catch (_) {
-        // Один рейс без подробностей радар не ломает: строка останется с тем,
-        // что было в списке подписок.
         detail = null;
       }
       out.add(row.withDetail(detail));
@@ -181,8 +150,6 @@ abstract final class FlightRadar {
     );
   }
 
-  /// §9.2: открытый экран перезапрашивает подробности только у рейсов в
-  /// воздухе. Те, кто уже сел или ещё не вылетел, остаются как были.
   static Future<FlightRadarData> refreshAirborne(FlightRadarData data) async {
     final repo = FlightRepository.instance;
     final out = <RadarFlight>[];
@@ -194,7 +161,6 @@ abstract final class FlightRadar {
       try {
         out.add(row.withDetail((await repo.flightDetail(row.key)).data));
       } catch (_) {
-        // Сбой тика не повод стирать то, что уже на карте.
         out.add(row);
       }
     }
@@ -207,7 +173,6 @@ abstract final class FlightRadar {
   }
 }
 
-/// Фильтры радара — локально, без запросов (§9.2).
 List<RadarFlight> fRadarFiltered(
   List<RadarFlight> flights,
   FlightMapPrefs prefs,
@@ -219,8 +184,6 @@ List<RadarFlight> fRadarFiltered(
       case FMapScope.watched:
         if (!flight.watched) return false;
       case FMapScope.ourRoutes:
-        // Значение могло остаться сохранённым с прошлой версии: без привязки
-        // такой фильтр оставил бы радар пустым.
         if (kFlightListingLinkEnabled && flight.listingId == null) return false;
     }
     if (prefs.airborneOnly && !flight.airborne) return false;
@@ -235,8 +198,6 @@ List<RadarFlight> fRadarFiltered(
         final altitude = flight.altitudeM;
         if (altitude == null || altitude < 10000) return false;
       case FMapAltitude.descending:
-        // Снижение видно только по вертикальной скорости, а она приходит
-        // вместе с позицией. Нет позиции — нет и ответа на этот вопрос.
         final vsi = flight.vsiFpm;
         final approaching = flight.status == FlightStatus.approaching;
         if (!approaching && (vsi == null || vsi >= -100)) return false;
@@ -245,8 +206,6 @@ List<RadarFlight> fRadarFiltered(
   }).toList(growable: false);
 }
 
-/// Авиакомпании, которые реально есть на радаре — список чипов фильтра
-/// строится из загруженных рейсов, а не из заранее вписанных имён.
 List<RadarAirline> fRadarAirlines(List<RadarFlight> flights) {
   final map = <String, String>{};
   for (final flight in flights) {

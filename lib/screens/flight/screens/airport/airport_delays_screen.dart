@@ -18,29 +18,6 @@ import '../../ui/flight_widgets.dart';
 import 'airport_board_screen.dart';
 import 'airport_feeds_screen.dart';
 
-/// `airport/delays`, `delays-past`, `delays-period` и `delays-none` — один
-/// экран с тремя режимами.
-///
-/// Ответ идёт от провайдера как есть, поля в camelCase: на каждой стороне
-/// `medianDelay`, `delayIndex`, `numTotal`, `numQualifiedTotal`,
-/// `numCancelled`. Разбивки «0–15 / 15–30 / 30–60 / 60+» в этом ответе
-/// **нет** — она есть только в статистике рейса (`/flights/{number}/delays`),
-/// поэтому в прототипе такие полосы нарисованы, а здесь их нет: выдумывать
-/// проценты нельзя (§16).
-///
-/// Причины задержки (погода, ветер, METAR) в модуле тоже нет источника.
-///
-/// Окно — максимум 12 часов: сервер молча обрезает `to` до `from + 12 ч`, а
-/// фактическое окно возвращает в `meta.from` / `meta.to`. Суток или недели
-/// одним запросом не бывает — каждые 12 часов это отдельный запрос.
-///
-/// С окном приходит массив снимков с шагом 15 минут, и каждый снимок покрывает
-/// два часа. «Keçmiş an» запрашивает момент − 15 минут … момент и показывает
-/// последний снимок, «Dövr» строит график по всем.
-///
-/// `data: null` плюс `meta.unavailable_reason` — не ошибка, а спокойное
-/// пустое состояние: по измерениям так отвечает GYD. Причина английская и на
-/// экран не выводится.
 class AirportDelaysScreen extends StatefulWidget {
   const AirportDelaysScreen({super.key, required this.code, this.airport});
 
@@ -85,7 +62,6 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
     });
     try {
       final result = switch (_mode) {
-        // Без параметров — текущий момент.
         _Mode.now => await _repo.airportDelays(widget.code),
         _Mode.past => await _repo.airportDelays(
             widget.code,
@@ -246,12 +222,7 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
     }
     if (_snapshots.isEmpty) return [_none()];
     if (_mode == _Mode.period) return _periodBody(_snapshots);
-    // В режиме «сейчас» снимок один, в «Keçmiş an» нужен последний.
     final delays = _snapshots.last;
-    // Пустое состояние — только когда тела нет совсем. Если сторона пришла,
-    // но без измерения, правда звучит как «неизвестно», а не «задержек нет»:
-    // `medianDelay` и `delayIndex` приходят лишь при `numQualifiedTotal > 0`,
-    // и это основной случай, а не краевой.
     if (delays.departures == null && delays.arrivals == null) {
       return [_none()];
     }
@@ -295,7 +266,6 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
         snapshots: snapshots,
         sideOf: (snapshot) => snapshot.arrivals,
       ),
-      // Фактическое окно — из `meta`: сервер мог обрезать выбранное.
       _windowCard(
         _windowFrom ?? snapshots.first.to,
         _windowTo ?? snapshots.last.to,
@@ -379,7 +349,6 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
     );
   }
 
-  /// Первая, средняя и последняя метка оси — `to.local` снимка.
   List<String> _axisLabels(List<AirportDelays> snapshots) {
     final picks = {0, snapshots.length ~/ 2, snapshots.length - 1}.toList()
       ..sort();
@@ -393,16 +362,12 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
       : '${at.hour.toString().padLeft(2, '0')}:'
           '${at.minute.toString().padLeft(2, '0')}';
 
-  /// Отрицательная медиана значит «раньше расписания» — знак терять нельзя.
   String _medianText(DelaySpan? median) {
     if (median == null) return '—';
     final text = fMinutesShort(median.value.inMinutes);
     return median.isNegative ? '−$text' : text;
   }
 
-  /// `delays-none`: источник не ведёт статистику по этому лиману. Текст
-  /// провайдера (`unavailable_reason`) человеку не показываем — он
-  /// английский и нужен поддержке.
   Widget _none() {
     return FStateBlock(
       icon: PhosphorIconsFill.chartLineDown,
@@ -507,8 +472,6 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
     );
   }
 
-  /// Фактическое окно всегда берётся из ответа: сервер мог обрезать наше.
-  /// Часы — аэропорта, поэтому смещение не применяется.
   String _windowValue(String? from, String? to) {
     if (from == null || to == null) {
       return ft('delays_window_now', 'indiki an');
@@ -523,7 +486,6 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
         })}';
   }
 
-  /// «Normal / Yüksək / Ciddi» — из `delayIndex`; своего слова в ответе нет.
   String _indexLabel(double? index) {
     if (index == null) return ft('delays_index_unknown', 'Bilinmir');
     if (index < 2) return ft('delays_index_normal', 'Normal');
@@ -554,7 +516,6 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
     setState(() {
       if (start) {
         _from = picked;
-        // Больше 12 часов сервер всё равно обрежет — не даём выбрать лишнее.
         if (!_to.isAfter(_from) ||
             _to.difference(_from) > const Duration(hours: 12)) {
           _to = _from.add(const Duration(hours: 12));
@@ -589,13 +550,10 @@ class _AirportDelaysScreenState extends State<AirportDelaysScreen> {
 class _ChartBar {
   const _ChartBar({required this.minutes, required this.color});
 
-  /// `null` — у снимка нет измерения: столбика нет, а не нулевая задержка.
   final int? minutes;
   final Color color;
 }
 
-/// Медианная задержка по времени: высота — минуты (ниже нуля — раньше
-/// расписания), цвет — `delayIndex` того же снимка.
 class _DelayChartPainter extends CustomPainter {
   _DelayChartPainter({
     required this.bars,
@@ -627,7 +585,6 @@ class _DelayChartPainter extends CustomPainter {
       final minutes = bars[i].minutes;
       if (minutes == null) continue;
       final x = slot * i + (slot - width) / 2;
-      // Нулевая медиана тоже измерение — оставляем ей тонкую черту.
       final height = math.max(2.0, minutes.abs() * perMinute);
       final y = minutes >= 0 ? zero - height : zero;
       canvas.drawRRect(

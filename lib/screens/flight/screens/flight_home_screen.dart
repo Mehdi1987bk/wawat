@@ -29,16 +29,9 @@ import 'more/more_root_screen.dart';
 import 'search/search_home_screen.dart';
 import 'watch/watch_center_screen.dart';
 
-/// Домашний экран раздела рейсов.
-///
-/// Стрелка назад ведёт в приложение: раздел — стек поверх вкладки «Kəşf», а
-/// не отдельная вкладка. Панели разделов здесь нет — она появляется на пяти
-/// корневых экранах, куда ведут плитки.
 class FlightHomeScreen extends StatefulWidget {
   const FlightHomeScreen({super.key, this.asTab = false});
 
-  /// Экран открыт вкладкой нижнего меню, а не толчком маршрута: возвращаться
-  /// некуда, зато снизу лежит меню приложения.
   final bool asTab;
 
   @override
@@ -62,9 +55,6 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
     _load();
   }
 
-  /// Три запроса сразу: подписки, состояние потоков, непрочитанные
-  /// уведомления. Ни один из них не обязателен — плитки на экране есть
-  /// всегда, поэтому сбой любого куска гасит только свой блок.
   Future<void> _load({bool force = false}) async {
     final token = await sl.get<CacheManager>().getToken();
     final signedIn = token != null && token.isNotEmpty;
@@ -358,7 +348,6 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
   Future<void> _open(Widget screen) async {
     await FlightNav.push(context, screen);
     if (!mounted) return;
-    // Возврат с экрана подписки или уведомлений меняет и счётчики, и список.
     _load();
   }
 
@@ -369,7 +358,6 @@ class _FlightHomeScreenState extends State<FlightHomeScreen> {
       );
 }
 
-/// Поле поиска на небе: только открывает экран поиска, ввода здесь нет.
 class _SearchField extends StatelessWidget {
   const _SearchField({required this.onTap});
 
@@ -412,8 +400,6 @@ class _SearchField extends StatelessWidget {
   }
 }
 
-/// Полоска «живые данные работают ограниченно». Показывается только при
-/// `degraded: true` — иначе её нет совсем.
 class _HealthStrip extends StatelessWidget {
   const _HealthStrip({required this.onTap});
 
@@ -475,7 +461,6 @@ class _HealthStrip extends StatelessWidget {
   }
 }
 
-/// Строка отслеживаемого рейса: номер, статус и что сейчас происходит.
 class _WatchRow extends StatelessWidget {
   const _WatchRow({required this.watch, required this.onTap});
 
@@ -546,8 +531,6 @@ class _WatchRow extends StatelessWidget {
     );
   }
 
-  /// У опоздания в значке стоит величина: «40 DƏQ GECİKİR». В остальных
-  /// случаях — подпись сервера, она уже переведена.
   String _statusText(FlightSummary? flight, String fallback) {
     final delay =
         flight?.arrivalDelayMinutes ?? flight?.departureDelayMinutes;
@@ -558,8 +541,6 @@ class _WatchRow extends StatelessWidget {
     return (flight?.statusLabel ?? fallback).toUpperCase();
   }
 
-  /// Вторая строка: маршрут и то, что сейчас важнее всего — сколько осталось
-  /// лететь, новое время или дата.
   String _subtitle(FlightSummary? flight) {
     if (flight == null) return '—';
     final route = [
@@ -569,7 +550,6 @@ class _WatchRow extends StatelessWidget {
 
     final delay = flight.arrivalDelayMinutes ?? flight.departureDelayMinutes;
     if (flight.status == 'delayed' && delay != null && delay > 0) {
-      // `departure_local` — расписание; новое время = оно плюс задержка (§6.1).
       final clock = fClockPlus(flight.departureLocal?.clock, delay);
       if (clock != null) {
         return '$route · ${ft('home_new_time', 'yeni saat {t}', {'t': clock})}';

@@ -14,15 +14,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import 'airport_board_screen.dart';
 
-/// `airport/feeds` — что именно работает у этого аэропорта.
-///
-/// Единственное место, где человеку объясняют, почему живых данных нет:
-/// три потока (`flightSchedulesFeed`, `liveFlightUpdatesFeed`,
-/// `adsbUpdatesFeed`) независимы, и у расписания в ответе есть ещё границы
-/// доступных дат — их видно только здесь.
-///
-/// Общий экран состояния (`more/health`) говорит про сервис в целом; этот —
-/// про один аэропорт. Слова в бейджах у них одни и те же, из `fFeedVisual`.
 class AirportFeedsScreen extends StatefulWidget {
   const AirportFeedsScreen({super.key, required this.code});
 
@@ -116,8 +107,6 @@ class _AirportFeedsScreenState extends State<AirportFeedsScreen> {
             _feed(
               icon: PhosphorIconsFill.calendarDots,
               name: ft('feeds_schedules', 'Cədvəl məlumatı'),
-              // У расписания вместо подписи — границы доступных дат: это
-              // единственное место в разделе, где они видны.
               hint: _dateRange(feeds.schedules) ??
                   ft('feeds_schedules_hint', 'uçuş saatları və marşrutlar'),
               feed: feeds.schedules,
@@ -156,8 +145,6 @@ class _AirportFeedsScreenState extends State<AirportFeedsScreen> {
     ];
   }
 
-  /// `2025-10-29 → 2027-10-26` — только у расписания, у двух других потоков
-  /// этих полей в ответе нет.
   String? _dateRange(FeedInfo feed) {
     final from = feed.minAvailableLocalDate;
     final to = feed.maxAvailableLocalDate;

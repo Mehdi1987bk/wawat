@@ -1,13 +1,5 @@
 import '../../services/localization_service.dart';
 
-/// Страна на языке приложения.
-///
-/// Сервер радара отдаёт страну по-английски («Turkey»), а приложение — на
-/// языке интерфейса. Ключи CMS те же, что уже есть в приложении
-/// (`country.turkey`): заведёт бэкенд перевод — возьмётся он. Пока ключа нет,
-/// название берётся отсюда на языке приложения, а не одним азербайджанским:
-/// иначе в одном списке шли бы «Турция» из CMS и «Qazaxıstan» из запаса.
-/// Страны, которой нет в списке, показываются как прислал сервер.
 String? fCountry(String? code, String? serverName) {
   final entry = _countries[code?.trim().toUpperCase()];
   if (entry == null) return serverName;
@@ -16,11 +8,8 @@ String? fCountry(String? code, String? serverName) {
   return tr('country.${entry.$1}', names[lang < 0 ? 0 : lang]);
 }
 
-/// Порядок языков в таблице ниже.
 const _langs = ['az', 'en', 'ru', 'tr', 'ua', 'es'];
 
-/// Код ISO → (ключ CMS, названия по [_langs]). Те же переводы для бэкенда —
-/// в `docs/i18n-new-keys.json`.
 const _countries = <String, (String, List<String>)>{
   'AZ': (
     'azerbaijan',

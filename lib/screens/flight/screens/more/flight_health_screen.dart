@@ -12,11 +12,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// Что сейчас с потоками данных (`GET /flight-data/health`).
-///
-/// Открывается с полоски «Canlı məlumat məhdud işləyir» на домашнем экране
-/// модуля: вместо общей фразы человек видит, какой именно поток лежит и
-/// почему время показано по расписанию.
 class FlightHealthScreen extends StatefulWidget {
   const FlightHealthScreen({super.key});
 

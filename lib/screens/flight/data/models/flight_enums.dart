@@ -1,13 +1,7 @@
-/// Перечисления модуля (§8). Все наши значения — snake_case.
-///
-/// Подписи на экране **всегда** берутся из `status_label`: он уже переведён на
-/// язык пользователя, и добавленный на сервере статус не оставит пустоту.
-/// Значения ниже нужны только для логики — иконки, цвета, ветвления.
 library;
 
 enum FlightStatusGroup { beforeDeparture, inAir, special, finished }
 
-/// 13 значений `status`.
 class FlightStatus {
   FlightStatus._();
 
@@ -25,7 +19,6 @@ class FlightStatus {
   static const canceled = 'canceled';
   static const canceledUncertain = 'canceled_uncertain';
 
-  /// Порядок — как в §8, экран словаря статусов идёт по нему.
   static const all = <String>[
     unknown,
     expected,
@@ -70,7 +63,6 @@ class FlightStatus {
       status == canceled || status == canceledUncertain;
 }
 
-/// `codeshare_status`.
 class CodeshareStatus {
   CodeshareStatus._();
 
@@ -79,7 +71,6 @@ class CodeshareStatus {
   static const codeshared = 'codeshared';
 }
 
-/// `quality` внутри `departure` и `arrival` — массив, свой для каждой стороны.
 class FlightQuality {
   FlightQuality._();
 
@@ -88,7 +79,6 @@ class FlightQuality {
   static const approximate = 'approximate';
 }
 
-/// `direction` табло.
 class BoardDirection {
   BoardDirection._();
 
@@ -97,8 +87,6 @@ class BoardDirection {
   static const both = 'both';
 }
 
-/// Девять событий подписки. `terminal_changed` и `baggage_belt` в набор по
-/// умолчанию не входят — их нужно передавать явно.
 class WatchEvent {
   WatchEvent._();
 
@@ -112,7 +100,6 @@ class WatchEvent {
   static const canceled = 'canceled';
   static const diverted = 'diverted';
 
-  /// Порядок тумблеров на экране подписки — как в §8.
   static const all = <String>[
     statusChanged,
     scheduleChanged,
@@ -125,7 +112,6 @@ class WatchEvent {
     diverted,
   ];
 
-  /// Что сервер включит сам, если `events` не передать.
   static const defaults = <String>[
     statusChanged,
     scheduleChanged,
@@ -137,9 +123,6 @@ class WatchEvent {
   ];
 }
 
-/// Типы уведомлений модуля. Фильтр по типу на сервере не поддержан
-/// (`/notifications` принимает только `?unread=` и `?per_page=`), поэтому
-/// ленту рейсов приложение отбирает по этому списку само.
 class FlightNotificationType {
   FlightNotificationType._();
 
@@ -165,14 +148,10 @@ class FlightNotificationType {
     diverted,
   };
 
-  /// §9.7: рейсовые — все с префиксом `flight_`, в том числе и те типы, что
-  /// сервер добавит позже.
   static bool isFlight(String? type) =>
       type != null && type.startsWith('flight_');
 }
 
-/// Статусы потоков провайдера (`/airports/{code}/feeds`, `/flight-data/health`)
-/// — проходят как есть, своей трансформации нет.
 class FeedStatus {
   FeedStatus._();
 

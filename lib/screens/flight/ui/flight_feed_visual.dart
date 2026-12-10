@@ -2,11 +2,6 @@ import '../data/models/flight_enums.dart';
 import '../flight_text.dart';
 import 'flight_tokens.dart';
 
-/// Как показывать состояние потока данных.
-///
-/// Слова провайдера на экран не выводятся: `OK` и `OKPartial` — «İşləyir»,
-/// `Down` и `Degraded` — «Dayanıb», `Unavailable` — «Əlçatmaz», всё
-/// остальное — «Bilinmir». Тон у `OKPartial` мягче: поток жив, но не весь.
 ({String label, FTone tone}) fFeedVisual(String? status) => switch (status) {
       FeedStatus.ok => (
           label: ft('feed_working', 'İşləyir'),
@@ -30,7 +25,6 @@ import 'flight_tokens.dart';
         ),
     };
 
-/// Покрытие полосы приходит английским словом провайдера.
 String fRunwaySurface(String? surface) => switch (surface) {
       'Asphalt' => ft('surface_asphalt', 'Asfalt'),
       'Concrete' => ft('surface_concrete', 'Beton'),
@@ -41,6 +35,5 @@ String fRunwaySurface(String? surface) => switch (surface) {
       'Water' => ft('surface_water', 'Su'),
       'Snow' => ft('surface_snow', 'Qar'),
       'Unknown' => ft('surface_unknown', 'Bilinmir'),
-      // Непереведённое значение показываем как есть: выдумывать нельзя.
       _ => surface ?? ft('surface_unknown', 'Bilinmir'),
     };

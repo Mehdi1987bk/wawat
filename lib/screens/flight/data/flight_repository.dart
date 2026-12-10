@@ -11,25 +11,11 @@ import 'models/flight.dart';
 import 'models/flight_stats.dart';
 import 'models/flight_watch.dart';
 
-/// Кэш раздела и правила частоты (§4.4).
-///
-/// Зачем он существует отдельно от сетевого кэша: минутный бюджет у раздела
-/// небольшой (45 запросов авторизованному, 15 гостю), а экраны ходят по
-/// кругу — карточка рейса, табло, обратно. Повторный вход на тот же экран в
-/// пределах окна берёт прошлый ответ и запроса не делает.
-///
-/// Табло и карточка рейса ограничены **жёстко**: даже «обновить» руками не
-/// отправит запрос, если с прошлого прошло меньше 30 секунд.
-///
-/// Подписанный рейс не опрашивается вообще: сервер обновляет его сам и
-/// присылает push. По таймеру обновляются только карточка рейса в воздухе,
-/// табло и радар (§3, см. `FAutoRefresh`).
 class FlightRepository {
   FlightRepository._(this.api);
 
   static FlightRepository? _instance;
 
-  /// Один на приложение: кэш общий, иначе смысла в нём нет.
   static FlightRepository get instance =>
       _instance ??= FlightRepository._(FlightApi(sl.get<Dio>()));
 
@@ -39,13 +25,9 @@ class FlightRepository {
 
   static final Object _pullKey = Object();
 
-  /// Потянули вниз: все запросы загрузки, запущенной внутри [load], идут мимо
-  /// кэша. Через зону — иначе `force` пришлось бы протаскивать через все
-  /// экраны и все их параллельные запросы.
   static Future<void> refreshing(Future<void> Function() load) =>
       runZoned(load, zoneValues: {_pullKey: true});
 
-  /// Идёт обновление жестом. Экран в это время не заменяет данные скелетоном.
   static bool get isPullRefresh => Zone.current[_pullKey] == true;
 
   static const _live = Duration(seconds: 30);
@@ -53,7 +35,6 @@ class FlightRepository {
   static const _medium = Duration(minutes: 10);
   static const _static = Duration(hours: 12);
 
-  // ───────────────────────────── Рейсы ─────────────────────────────
 
   Future<FlightEnvelope<List<String>>> searchFlightNumbers(
     String query, {
@@ -119,7 +100,6 @@ class FlightRepository {
   Future<FlightEnvelope<FlightDelayReport>> flightDelays(String number) =>
       _load('fdelays:${_n(number)}', _medium, () => api.flightDelays(number));
 
-  // ──────────────────────────── Аэропорты ────────────────────────────
 
   Future<FlightEnvelope<List<AirportSummary>>> airports({
     int limit = 10,
@@ -200,7 +180,6 @@ class FlightRepository {
   Future<FlightEnvelope<AirportDistance>> distance(String from, String to) =>
       _load('dist:${_n(from)}:${_n(to)}', _static, () => api.distance(from, to));
 
-  // ───────────────────────────── Самолёты ─────────────────────────────
 
   Future<FlightEnvelope<List<FleetItem>>> searchAircraft(
     String query, {
@@ -221,12 +200,10 @@ class FlightRepository {
       _load('fleet:${_n(airline)}:$perPage:$offset', _medium,
           () => api.fleet(airline, perPage: perPage, offset: offset));
 
-  // ───────────────────────────── Служебное ────────────────────────────
 
   Future<FlightEnvelope<FlightDataHealth>> health({bool force = false}) =>
       _load('health', _short, () => api.health(), force: force);
 
-  // ───────────────────────────── Слежение ─────────────────────────────
 
   Future<FlightEnvelope<List<FlightWatch>>> watches({bool force = false}) =>
       _load('watches', _live, () => api.watches(), force: force);
@@ -255,23 +232,16 @@ class FlightRepository {
     _cache.remove('watches');
   }
 
-  // ───────────────────────────── внутреннее ───────────────────────────
 
-  /// Прошлый ответ, если он есть, — даже просроченный. Нужен ровно для
-  /// одного случая: после `429` показать «продолжить с кэшем». Если прошлого
-  /// ответа нет, кнопки быть не должно — в самом `429` данных не приходит.
   FlightEnvelope<T>? peek<T>(String key) {
     final entry = _cache[key];
     final value = entry?.envelope;
     return value is FlightEnvelope<T> ? value : null;
   }
 
-  /// Сколько рейсов отслеживается — по прошлому ответу, без запроса. Нужен
-  /// карточке входа на главной: своего запроса она не делает.
   int? get cachedWatchCount =>
       peek<List<FlightWatch>>('watches')?.data?.length;
 
-  /// Сколько осталось до того, как запрос по этому ключу снова разрешён.
   Duration cooldown(String key, [Duration window = _live]) {
     final entry = _cache[key];
     if (entry == null) return Duration.zero;
@@ -300,8 +270,6 @@ class FlightRepository {
     final entry = _cache[key];
     if (entry != null) {
       final age = DateTime.now().difference(entry.at);
-      // `force` не пробивает окно живых данных: 30 секунд для табло и
-      // карточки — требование бюджета, а не оптимизация отзывчивости.
       final floorHeld = ttl == _live && age < _live;
       if (floorHeld || (!bypass && age < ttl)) {
         final cached = entry.envelope;

@@ -8,14 +8,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `aircraft/timeline` — путь борта от завода до сегодня.
-///
-/// Своего запроса у экрана нет: все четыре даты уже лежат в паспорте
-/// (§9.5), поэтому сюда приходит готовый объект.
-///
-/// Любая дата может отсутствовать — такой шаг **убирается целиком**, пустой
-/// строки на экране не остаётся. Последний шаг собирается из `age_years`:
-/// приходит дробное `6.4`, а человеку показывается «6 yaş 5 ay».
 class AircraftTimelineScreen extends StatelessWidget {
   const AircraftTimelineScreen({super.key, required this.aircraft});
 
@@ -74,7 +66,6 @@ class AircraftTimelineScreen extends StatelessWidget {
     );
   }
 
-  /// Шаги в порядке жизни борта. Шага без даты в списке нет.
   List<_Stage> _stages() {
     final out = <_Stage>[];
 

@@ -17,13 +17,6 @@ import '../../ui/flight_widgets.dart';
 import '../search/nearby_screen.dart';
 import 'airport_card_screen.dart';
 
-/// Список аэропортов. Он же выбор аэропорта: с `picker: true` экран
-/// возвращает выбранный аэропорт, а не открывает его карточку.
-///
-/// Поиск живёт здесь же: `/airports/search` зовётся не раньше двух символов
-/// и не чаще раза в 400 мс (§4.4). Пустой запрос показывает подборку
-/// `/airports` — её можно долистывать, но запрос при этом не повторяется:
-/// у эндпоинта есть только `limit`, страниц нет.
 class AirportListScreen extends StatefulWidget {
   const AirportListScreen({
     super.key,
@@ -154,8 +147,6 @@ class _AirportListScreenState extends State<AirportListScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  // Та же кнопка, что и соседние: бледный значок выглядел
-                  // выключенным, хотя открывает аэропорты рядом.
                   _chip(
                     label: ft('airports_nearby', 'Yaxınlıqda'),
                     icon: PhosphorIconsFill.crosshair,
@@ -184,9 +175,6 @@ class _AirportListScreenState extends State<AirportListScreen> {
     );
   }
 
-  /// «Seçilmiş» что-то отсеивает, только если в подборке есть и отмеченные
-  /// редакцией, и обычные. Сервер сейчас присылает одни отмеченные — тогда
-  /// кнопка повторяла бы «Hamısı», а звезда стояла бы на каждой строке.
   bool get _hasSavedScope =>
       _all.any((a) => a.isFeatured) && _all.any((a) => !a.isFeatured);
 
@@ -303,7 +291,6 @@ class _AirportListScreenState extends State<AirportListScreen> {
 
     final limit = searching ? items.length : _shown.clamp(0, items.length);
     final shown = items.take(limit).toList();
-    // Звезда что-то значит, только когда рядом есть строки без неё.
     final starred =
         items.any((a) => a.isFeatured) && items.any((a) => !a.isFeatured);
     return [
@@ -377,15 +364,12 @@ class _AirportListScreenState extends State<AirportListScreen> {
     FlightNav.push(context, AirportCardScreen(code: airport.code));
   }
 
-  /// Выбор мог случиться на экране «Yaxınlıqda» — тогда он возвращается
-  /// дальше, вызывавшему.
   void _handlePicked(Object? picked) {
     if (!mounted || !widget.picker || picked is! AirportSummary) return;
     Navigator.of(context).pop(picked);
   }
 }
 
-/// Строка аэропорта: код, название, флаг с городом и ICAO.
 class AirportRow extends StatelessWidget {
   const AirportRow({
     super.key,
@@ -490,7 +474,6 @@ class AirportRow extends StatelessWidget {
   }
 }
 
-/// Квадрат с кодом аэропорта — он же аватар аэропорта во всём разделе.
 class AirportCodeChip extends StatelessWidget {
   const AirportCodeChip({super.key, required this.code, this.size = 44});
 

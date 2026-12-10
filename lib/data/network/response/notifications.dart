@@ -40,9 +40,6 @@ class Notifications extends HiveObject {
   @HiveField(10)
   final String? quietHoursEnd;
 
-  /// Уведомления по отслеживаемым рейсам (`notify_flights`). Этот ключ
-  /// выключает все девять типов раздела рейсов сразу — и push, и значок
-  /// внутри приложения.
   @HiveField(11)
   final bool? notifyFlights;
 

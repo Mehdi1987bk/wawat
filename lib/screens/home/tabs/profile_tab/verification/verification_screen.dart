@@ -791,7 +791,6 @@ class _VerificationScreenState
         final errors = data is Map ? data['errors'] : null;
         final paymentError = errors is Map ? errors['payment'] : null;
         if (paymentError != null) {
-          // 422 errors.payment: способ оплаты сейчас не принимается.
           final first = paymentError is List && paymentError.isNotEmpty
               ? paymentError.first
               : paymentError;

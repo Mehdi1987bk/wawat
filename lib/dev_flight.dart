@@ -19,18 +19,6 @@ import 'screens/flight/screens/flight/flight_card_screen.dart';
 import 'screens/flight/screens/map/global_delay_screen.dart';
 import 'screens/flight/data/models/flight.dart';
 
-/// Раздел «Uçuş radarı» на выдуманных ответах — без сервера.
-///
-/// Зачем: эндпоинты раздела на бэкенде ещё не выкачены (`/flight-data/health`
-/// отвечает 404), поэтому на живом приложении видно только пустые состояния и
-/// ошибки. А проверить нужно именно экраны с данными: карточку рейса, табло,
-/// задержки, паспорт борта — там, где разметка сложная.
-///
-/// Как устроено: настоящий `Dio` из DI подменяется адаптером, который отдаёт
-/// заготовленные ответы по §7 гайда. Приложение об этом ничего не знает —
-/// работают настоящие экраны, настоящий репозиторий и настоящий кэш.
-///
-///     fvm flutter run -t lib/dev_flight.dart -d <симулятор>
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
@@ -43,7 +31,6 @@ void main() async {
   sl.registerLazySingleton<AuthApi>(() => AuthApi(dio));
   sl.registerLazySingleton<AuthRepository>(() => DataAuthRepository());
 
-  // Слежение живёт под входом: без токена видно только приглашение войти.
   await sl.get<CacheManager>().saveAccessToken('dev-token');
 
   runApp(const _DevFlightApp());
@@ -160,17 +147,14 @@ class _Go extends StatelessWidget {
       );
 }
 
-// ─────────────────────────── выдуманный сервер ───────────────────────────
 
 String _two(int v) => v.toString().padLeft(2, '0');
 
-/// `YYYY-MM-DD` со сдвигом в днях от сегодняшнего.
 String _day(int offset) {
   final d = DateTime.now().add(Duration(days: offset));
   return '${d.year}-${_two(d.month)}-${_two(d.day)}';
 }
 
-/// `2026-11-01T09:30:00+00:00` — UTC-метка сегодняшнего дня.
 String _utc(int hour, int minute, {int dayOffset = 0}) {
   final d = DateTime.now().toUtc().add(Duration(days: dayOffset));
   return DateTime.utc(d.year, d.month, d.day, hour, minute)
@@ -178,7 +162,6 @@ String _utc(int hour, int minute, {int dayOffset = 0}) {
       .replaceFirst('Z', '+00:00');
 }
 
-/// `2026-11-01 13:30+04:00` — местная метка аэропорта как её шлёт сервер.
 String _local(int hour, int minute, String offset, {int dayOffset = 0}) {
   final d = DateTime.now().add(Duration(days: dayOffset));
   return '${d.year}-${_two(d.month)}-${_two(d.day)} '
@@ -519,7 +502,6 @@ Map<String, dynamic> _detail() => {
       'track': [
         for (var i = 0; i < 12; i++)
           {
-            // Пройденный путь кончается там, где сейчас самолёт (`location`).
             'lat': 40.4675 + (41.0214 - 40.4675) * i / 11,
             'lon': 50.0467 + (32.8870 - 50.0467) * i / 11,
             'altitude_m': i < 2 ? 1500 * (i + 1) : 11277,
@@ -533,11 +515,7 @@ Map<String, dynamic> _detail() => {
           DateTime.now().toUtc().minute),
     };
 
-/// Небольшая таблица портов. Без неё `/airports/{code}` отвечал бы на любой
-/// код бакинской записью, и экран глобальных задержек подписывал бы EGLL
-/// словом «Baku».
 const _airportTable = <String, List<Object>>{
-  // iata: [icao, name, city, country, cc, tz, lat, lon, site]
   'GYD': ['UBBB', 'Heydar Aliyev', 'Baku', 'Azerbaijan', 'AZ', 'Asia/Baku',
       40.4675, 50.0467, 'https://www.airport.az'],
   'NAJ': ['UBBN', 'Nakhchivan', 'Nakhchivan', 'Azerbaijan', 'AZ', 'Asia/Baku',
@@ -554,13 +532,10 @@ const _airportTable = <String, List<Object>>{
       'Europe/London', 51.4706, -0.4619, 'https://www.heathrow.com'],
 };
 
-/// ICAO → IATA, чтобы запрос по любому коду нашёл запись.
 final _airportByIcao = {
   for (final e in _airportTable.entries) e.value[0] as String: e.key,
 };
 
-/// Порт по любому коду; незнакомый код отдаётся заглушкой с этим же кодом,
-/// а не бакинской записью.
 Map<String, dynamic> _airportOf(String code) {
   final c = code.toUpperCase();
   final iata = _airportTable.containsKey(c) ? c : _airportByIcao[c];
@@ -672,7 +647,6 @@ Map<String, dynamic> _solarStamp(String clock) => {
       'local': '2026-11-09 $clock+04:00',
     };
 
-/// Как в живом ответе: настенные часы Баку со смещением.
 String _airportNow() {
   final at = DateTime.now().toUtc().add(const Duration(hours: 4));
   return '${at.toIso8601String().substring(0, 19)}+04:00';
@@ -689,7 +663,6 @@ Map<String, dynamic> _stamp(DateTime utc) {
   };
 }
 
-/// Снимок §6.10: окно в два часа, заканчивается в [endUtc].
 Map<String, dynamic> _snapshot(DateTime endUtc, int step) {
   final wave = [4, 9, 14, 22, 31, 38, 27, 12, 6, -3, -8, 2];
   final minutes = wave[step % wave.length];
@@ -716,11 +689,9 @@ Map<String, dynamic> _snapshot(DateTime endUtc, int step) {
   };
 }
 
-/// Как отвечает #14: без окна — объект, с окном — массив с шагом 15 минут.
 Object _airportDelaysData(Map<String, dynamic> q) {
   final now = DateTime.now().toUtc();
   if (q['from'] == null || q['to'] == null) return _snapshot(now, 3);
-  // Окно приходит местным временем Баку.
   final from = DateTime.parse('${q['from']}Z').subtract(const Duration(hours: 4));
   final to = DateTime.parse('${q['to']}Z').subtract(const Duration(hours: 4));
   final count = to.difference(from).inMinutes ~/ 15 + 1;
@@ -820,7 +791,6 @@ final _aircraft = <String, dynamic>{
   ],
 };
 
-/// Подменный транспорт: вместо сети — заготовки по §7 гайда.
 class _FakeFlightServer implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(
@@ -828,7 +798,6 @@ class _FakeFlightServer implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    // Задержка нужна: без неё не видно ни скелетонов, ни блокировки кнопок.
     await Future<void>.delayed(const Duration(milliseconds: 350));
 
     final path = options.uri.path.replaceFirst('/api/v1', '');
@@ -927,7 +896,6 @@ class _FakeFlightServer implements HttpClientAdapter {
           };
         }
         if (s.length == 3) {
-          // Под TK333 в этот день летят два плеча — проверка выбора плеча.
           if (s[1].toUpperCase().startsWith('TK333')) {
             return {
               'data': [
@@ -1052,7 +1020,6 @@ class _FakeFlightServer implements HttpClientAdapter {
                     index: 1.4),
               },
               {
-                // Измерений нет — экран обязан сказать «ölçülməyib».
                 'airportIcao': 'UBBB',
                 'departuresDelayInformation':
                     _delaySide(total: 38, qualified: 0, cancelled: 0),
@@ -1252,8 +1219,6 @@ class _FakeFlightServer implements HttpClientAdapter {
         return null;
 
       case 'airlines':
-        // Парк отдаётся по-настоящему постранично: иначе «ещё» подгружало бы
-        // те же четыре борта и счётчик врал бы.
         const total = 24;
         final size = int.tryParse('${q['per_page'] ?? 10}') ?? 10;
         final offset = int.tryParse('${q['offset'] ?? 0}') ?? 0;
@@ -1317,8 +1282,6 @@ class _FakeFlightServer implements HttpClientAdapter {
     return null;
   }
 
-  /// Борт №[i] парка: три модели вперемешку, одна грузовая — чтобы группировка
-/// по типу на экране парка была видна.
 Map<String, dynamic> _fleetItem(int i) {
   const models = [
     ['Airbus A320-251N', 'A20N', 'Airbus A320neo', 174, 6.4, false],

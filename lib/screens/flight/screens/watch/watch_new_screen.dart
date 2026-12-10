@@ -19,22 +19,9 @@ import 'watch_center_screen.dart';
 import 'watch_route_new_screen.dart';
 import 'watch_signin_screen.dart';
 
-/// `watch/new` — взять рейс под слежение по номеру.
-///
-/// Порядок жёсткий (§9): номер и дата → `GET /flights/{number}/{date}`
-/// (всегда массив) → выбор плеча → `POST /flights/{number}/{date}/watch`.
-/// Без `departure_code` сервер возьмёт первое плечо дня, а это может быть не
-/// тот рейс, который человек ждёт.
-///
-/// В адресе номер пишется слитно (`J278`), на экране — как у перевозчика
-/// («J2 78»): это два разных вида одной строки.
-///
-/// `events` заменяет набор целиком; пустой массив сервер не принимает
-/// (`min:1`) — чтобы не приходило ничего, подписку удаляют.
 class WatchNewScreen extends StatefulWidget {
   const WatchNewScreen({super.key, this.flightKey, this.displayNumber});
 
-  /// Рейс, с карточки которого пришли: номер, дата и плечо уже известны.
   final FlightKey? flightKey;
   final String? displayNumber;
 
@@ -60,7 +47,6 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
   bool _asked = false;
   bool _signedIn = true;
 
-  /// Номер последнего запроса плеч: ответ на устаревший ввод отбрасывается.
   int _lookupId = 0;
 
   @override
@@ -87,7 +73,6 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
     setState(() => _signedIn = signedIn);
   }
 
-  /// Номер для адреса: без пробелов и в верхнем регистре.
   String get _compactNumber =>
       _number.text.replaceAll(' ', '').trim().toUpperCase();
 
@@ -101,8 +86,6 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
     );
   }
 
-  /// Рейс выбран заранее — с карточки или из подписки — и человек не менял
-  /// ни номер, ни дату: тройка известна, запрашивать плечи необязательно.
   bool get _incomingKeyStillValid {
     final key = widget.flightKey;
     return key?.departureCode != null &&
@@ -110,8 +93,6 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
         key.flightDate == fApiDate(_date);
   }
 
-  /// Плечи этого номера на выбранную дату. Запрос делается по явному
-  /// действию — ввод номера по буквам сюда не ходит (§4.4).
   Future<void> _lookup() async {
     final number = _compactNumber;
     if (number.length < 3) return;
@@ -143,8 +124,6 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
     }
   }
 
-  /// Пришло одно плечо — выбирать нечего. Пришло несколько: оставляем то, чьё
-  /// плечо уже было известно, иначе ждём выбора человека.
   FlightSummary? _pickDefault(List<FlightSummary> legs) {
     if (legs.isEmpty) return null;
     if (legs.length == 1) return legs.first;
@@ -184,8 +163,6 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
               hint: ft('watch_number_hint', 'J2 78'),
               uppercase: true,
               onSubmitted: (_) => _lookup(),
-              // Плечо относится к прежнему номеру: с ним подписка ушла бы на
-              // чужой рейс.
               onChanged: (_) => setState(() {
                 _lookupId++;
                 _legs = const [];
@@ -407,11 +384,9 @@ class _WatchNewScreenState extends State<WatchNewScreen> {
   Future<void> _save() async {
     if (_key == null) return;
     if (_events.isEmpty) {
-      // Пустой массив сервер отклоняет (`min:1`) — объясняем это заранее.
       fToast(context, ft('watch_need_event', 'Ən azı bir hadisə seç'));
       return;
     }
-    // Без `departure_code` сервер возьмёт первое плечо дня: сначала #3.
     if (_leg == null && !_incomingKeyStillValid) {
       if (!_asked) await _lookup();
       if (!mounted || _error != null) return;

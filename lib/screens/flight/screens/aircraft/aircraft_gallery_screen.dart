@@ -11,18 +11,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `aircraft/gallery` — один снимок борта с автором и лицензией.
-///
-/// Запроса нет: `image{}` приходит внутри паспорта (§9.5). Отдельный
-/// `/aircraft/{reg}/image` отдаёт провайдерский формат (`htmlAttributions`
-/// вместо `attributions`) — здесь он не нужен.
-///
-/// Снимок один: ни галереи, ни карусели в ответе нет. Размеров картинки тоже
-/// нет, поэтому рамка держит постоянное отношение сторон.
-///
-/// Фото без подписи об авторстве не показывается нигде (§4.5) — это условие
-/// лицензии. Нет `image` — весь блок, строки, карточка прав и кнопка уходят,
-/// остаётся спокойное «шəkil yoxdur».
 class AircraftGalleryScreen extends StatelessWidget {
   const AircraftGalleryScreen({super.key, required this.aircraft});
 
@@ -139,8 +127,6 @@ class AircraftGalleryScreen extends StatelessWidget {
               ),
       );
 
-  /// Карточка прав: подпись автора с рабочими ссылками, ниже — условие
-  /// лицензии своими словами. Сырой enum провайдера на экран не выводится.
   Widget _copyright(BuildContext context, AircraftImage image) {
     final d = fDark(context);
     final hasAuthor = image.author != null ||
@@ -217,8 +203,6 @@ class AircraftGalleryScreen extends StatelessWidget {
   }
 }
 
-/// Условие лицензии одной строкой. Сырой enum на экран не идёт (§9.5), а
-/// условия у семейств лицензий разные — человеку важно именно это.
 String? fLicenseNote(String? license) {
   switch (license) {
     case AircraftLicense.allRightsReserved:
@@ -257,15 +241,11 @@ String? fLicenseNote(String? license) {
   }
 }
 
-/// Подпись под фото (§4.4): `attributions[]` — строки HTML, и ссылки в них
-/// должны открываться, это условие лицензии снимка. Показывать там же, где
-/// показано фото.
 class FAttribution extends StatelessWidget {
   const FAttribution({super.key, required this.image});
 
   final AircraftImage image;
 
-  /// HTML чужой, поэтому открываются только обычные веб-ссылки.
   Future<bool> _openLink(String url) async {
     final uri = Uri.tryParse(url);
     if (uri != null && (uri.isScheme('http') || uri.isScheme('https'))) {
@@ -295,7 +275,6 @@ class FAttribution extends StatelessWidget {
           HtmlWidget(
             line,
             textStyle: style,
-            // У ссылок провайдера бывает адрес вида `//commons.wikimedia.org`.
             baseUrl: Uri.https('commons.wikimedia.org'),
             onTapUrl: _openLink,
           ),

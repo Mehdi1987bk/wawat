@@ -24,16 +24,6 @@ import 'watch_route_new_screen.dart';
 import 'watch_settings_screen.dart';
 import 'watch_signin_screen.dart';
 
-/// `watch/center` и `watch/empty` — всё, что человек отслеживает.
-///
-/// Рейс приходит **внутри** `GET /me/flight-watches`, поэтому на каждую
-/// подписку отдельного запроса нет. И опрашивать подписанный рейс нельзя
-/// (§4.4): сервер обновляет его сам — в воздухе каждые 90 секунд, за два
-/// часа до вылета каждые 10 минут — и присылает push. Экран перезапрашивает
-/// список только когда человек потянул вниз или вернулся с другого экрана.
-///
-/// Пустое состояние — не отдельный экран, а этот же: заголовок с нулём и
-/// два пути завести первую подписку.
 class WatchCenterScreen extends StatefulWidget {
   const WatchCenterScreen({super.key});
 
@@ -74,8 +64,6 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
     }
     try {
       final watches = await _repo.watches(force: force);
-      // Лента уведомлений к бюджету рейсовых данных не относится, но и
-      // падать из-за неё список подписок не должен.
       List<NotificationItem> feed = const [];
       try {
         feed = await FlightNotifications.feed(force: force);
@@ -184,7 +172,6 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
 
   List<Widget> _body() {
     if (!_signedIn) {
-      // «Войдите» уже сказано в синем заголовке — здесь объясняем, зачем.
       return [
         const WatchBenefitsCard(),
         FPrimaryButton(
@@ -284,8 +271,6 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
               'time': fClock(watch.mutedUntil),
             })
           : null,
-      // Стрелку строка рисует сама; здесь только значок «без звука», иначе
-      // у неподписанного на тишину рейса выходили две стрелки подряд.
       trailing: muted
           ? Icon(
               PhosphorIconsFill.bellSlash,
@@ -306,8 +291,6 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
     return '$route · $day $clock';
   }
 
-  /// Третья строка — то, что человеку важно прямо сейчас: когда сядет, если
-  /// рейс в воздухе, и новое время, если рейс сдвинули.
   String? _subLine(FlightWatch watch, FlightSummary? flight, DateTime now) {
     if (flight == null) return null;
     final arrival = flight.arrivalAt;
@@ -318,7 +301,6 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
     }
     final delay = flight.departureDelayMinutes ?? flight.arrivalDelayMinutes;
     if (delay != null && delay > 0) {
-      // `*_local` — расписание; новое время = оно плюс задержка (§6.1).
       final clock = fClockPlus(
         flight.departureDelayMinutes != null
             ? flight.departureLocal?.clock
@@ -377,7 +359,6 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
     );
   }
 
-  /// §11: цель уведомления — сразу нужное плечо, выбирать его не нужно.
   FlightKey? _flightKeyOf(NotificationItem item) {
     final target = item.target;
     final number = target.id;
@@ -420,7 +401,6 @@ class _WatchCenterScreenState extends State<WatchCenterScreen> {
   Future<void> _openWatch(FlightWatch watch) async {
     final key = watch.key;
     if (key == null) {
-      // Без рейса внутри подписки открывать нечего: ключ собрать не из чего.
       return;
     }
     final changed = await FlightNav.push<bool>(

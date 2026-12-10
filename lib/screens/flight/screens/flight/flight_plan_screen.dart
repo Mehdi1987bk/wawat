@@ -8,14 +8,6 @@ import '../../flight_text.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `flight/plan` — полётный план.
-///
-/// Данные из `/detail`, блок `flight_plan`. Он приходит редко: у бакинских
-/// рейсов его нет вовсе, поэтому на карточку рейса ссылка ставится только
-/// когда есть маршрут — пустого экрана быть не должно.
-///
-/// Эшелон и скорость показываются в двух единицах сразу: план аэронавигации
-/// живёт в футах и узлах, а приложение — в метрах и километрах.
 class FlightPlanScreen extends StatelessWidget {
   const FlightPlanScreen({super.key, required this.detail});
 
@@ -189,13 +181,11 @@ class FlightPlanScreen extends StatelessWidget {
     ];
   }
 
-  /// `FL370 · 11 277 m`
   String? _level(int? feet) {
     if (feet == null) return null;
     return '${fFlightLevel(feet)} · ${fMeters((feet * 0.3048).round())}';
   }
 
-  /// `458 kts · 848 km/s`
   String? _speed(int? knots) {
     if (knots == null) return null;
     return '${fNum(knots)} ${ft('unit_kt', 'kts')} · '

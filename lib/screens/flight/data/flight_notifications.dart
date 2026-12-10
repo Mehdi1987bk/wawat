@@ -4,12 +4,6 @@ import '../../../main.dart';
 import 'models/flight.dart';
 import 'models/flight_enums.dart';
 
-/// Уведомления раздела из общей ленты приложения.
-///
-/// Фильтра по типу у `/notifications` нет — он принимает только `unread` и
-/// `per_page`, поэтому рейсовые отбираются здесь по списку типов (§11).
-/// Лента не относится к бюджету `throttle:flightdata`, но и дёргать её на
-/// каждом экране незачем: ответ держится минуту.
 class FlightNotifications {
   FlightNotifications._();
 
@@ -21,7 +15,6 @@ class FlightNotifications {
   static List<NotificationItem>? _feed;
   static DateTime? _feedAt;
 
-  /// Непрочитанные уведомления по рейсам. Пусто и без запроса, если входа нет.
   static Future<List<NotificationItem>> unread({bool force = false}) async {
     final cached = _unread;
     final at = _at;
@@ -44,10 +37,6 @@ class FlightNotifications {
     return items;
   }
 
-  /// История уведомлений по одному рейсу — для карточки привязанного
-  /// объявления. Цель у всех девяти типов одинаковая (§11):
-  /// `target.type == 'flight'`, `target.id` — номер, `target.params` — дата и
-  /// код вылета. Фильтра по цели у `/notifications` нет, поэтому отбор здесь.
   static Future<List<NotificationItem>> forFlight(
     FlightKey key, {
     bool force = false,
@@ -81,8 +70,6 @@ class FlightNotifications {
     }).toList(growable: false);
   }
 
-  /// Лента уведомлений по рейсам целиком — прочитанные тоже. Это нижний
-  /// список на экране слежения.
   static Future<List<NotificationItem>> feed({bool force = false}) async {
     final cached = _feed;
     final at = _feedAt;
@@ -95,8 +82,6 @@ class FlightNotifications {
     return _loadFeed();
   }
 
-  /// «Hamısını oxu» — отмечает прочитанными все уведомления, не только
-  /// рейсовые: другого эндпоинта у приложения нет.
   static Future<void> readAll() async {
     await sl.get<AuthRepository>().notificationsReadAll();
     forget();
@@ -113,10 +98,8 @@ class FlightNotifications {
     return items;
   }
 
-  /// Последний известный счётчик без запроса — для значков на плитках.
   static int get cachedUnreadCount => _unread?.length ?? 0;
 
-  /// После прочтения уведомления значок должен погаснуть сразу.
   static void forget() {
     _unread = null;
     _at = null;

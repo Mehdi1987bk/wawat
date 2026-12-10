@@ -109,7 +109,6 @@ class DealActionController extends ChangeNotifier {
       );
     } catch (error) {
       if (body != null) _drafts[draftKey] = body;
-      // 403 правила верификации: шторку уже открыл перехватчик.
       if (isVerificationGateError(error)) return;
       onMessage(dealActionErrorMessage(error), isError: true);
     } finally {

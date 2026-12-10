@@ -11,7 +11,6 @@ import '../esim_text.dart';
 import '../ui/esim_widgets.dart';
 import 'esim_install_qr_screen.dart';
 
-/// Экран 12 — iPhone: установка в одно касание (iOS 17.4+).
 class EsimInstallIosScreen extends StatelessWidget {
   const EsimInstallIosScreen({super.key, required this.esim});
 
@@ -125,7 +124,6 @@ class EsimInstallIosScreen extends StatelessWidget {
   Future<void> _install(BuildContext context) async {
     final url = esim.install?.iosInstallUrl;
     if (url == null || url.isEmpty) return;
-    // URL передаём как есть, не перекодируя (§10.2).
     final uri = Uri.parse(url);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }

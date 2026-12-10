@@ -5,10 +5,6 @@ import '../data/models/flight_enums.dart';
 import '../flight_text.dart';
 import 'flight_tokens.dart';
 
-/// Как показывать событие подписки: иконка, название, пояснение.
-///
-/// Девять событий из §8. Порог «5 дəqiqə» в пояснении к времени — серверный:
-/// приложение его не передаёт, такого поля нет.
 ({IconData icon, String title, String hint}) fWatchEventVisual(String event) =>
     switch (event) {
       WatchEvent.statusChanged => (
@@ -66,11 +62,6 @@ import 'flight_tokens.dart';
         ),
     };
 
-/// Как показывать строку в ленте уведомлений.
-///
-/// Тип уведомления (§11) — это имя события с приставкой `flight_`, поэтому
-/// иконка берётся из той же карты. Заголовок и текст приходят с сервера —
-/// своих слов тут не выдумываем.
 ({IconData icon, FTone tone}) fFlightNotificationVisual(String? type) {
   const prefix = 'flight_';
   final raw = type ?? '';

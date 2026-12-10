@@ -1,23 +1,11 @@
 import 'flight_json.dart';
 
-/// `meta` модуля рейсов (§4.2, §4.3).
-///
-/// `stale: true` — не ошибка: провайдер не ответил или кончился месячный
-/// бюджет, и сервер отдал последнюю известную копию. Экран рисуется как
-/// обычно, сверху — полоска со временем из [fetchedAt].
-///
-/// `unavailableReason` приходит вместе с `data: null`: такого вида данных у
-/// этого аэропорта/рейса нет в принципе. Текст — сообщение провайдера как
-/// есть, обрезанное сервером до 300 символов; пользователю он не показывается
-/// (для него есть своя спокойная фраза), но пригождается в журнале.
 class FlightMeta {
   final bool cached;
   final bool stale;
   final DateTime? fetchedAt;
   final String? unavailableReason;
 
-  /// Только у табло (#14) и у окон статистики задержек: фактическое окно,
-  /// которое сервер выбрал сам.
   final String? from;
   final String? to;
   final String? direction;
@@ -47,9 +35,6 @@ class FlightMeta {
   bool get hasFetchedAt => fetchedAt != null;
 }
 
-/// Конверт успеха модуля: `{data, meta?, message?}`.
-///
-/// [data] может быть `null` — это §4.3, а не сбой.
 class FlightEnvelope<T> {
   final T? data;
   final FlightMeta meta;
@@ -57,7 +42,6 @@ class FlightEnvelope<T> {
 
   const FlightEnvelope({this.data, this.meta = FlightMeta.empty, this.message});
 
-  /// `data: null` + `meta.unavailable_reason` — спокойный пустой экран.
   bool get isUnavailable => data == null;
 
   FlightEnvelope<R> map<R>(R Function(T value) convert) => FlightEnvelope<R>(

@@ -11,14 +11,6 @@ import '../../ui/flight_widgets.dart';
 import '../airport/airport_card_screen.dart';
 import '../airport/airport_feeds_screen.dart';
 
-/// `flight/details` и `flight/details-arrival` — четыре времени по сторонам.
-///
-/// Один экран с переключателем: поля у вылета и прилёта одни и те же
-/// (`scheduled`, `revised`, `predicted`, `runway_time`), разница только в
-/// подписях — у вылета стойка регистрации, у прилёта лента выдачи.
-///
-/// Пустая клетка остаётся пустой: «золаг» заполняется только после
-/// фактического движения, и ставить туда расписание нельзя.
 class FlightDetailsScreen extends StatefulWidget {
   const FlightDetailsScreen({
     super.key,
@@ -28,7 +20,6 @@ class FlightDetailsScreen extends StatefulWidget {
 
   final FlightDetail detail;
 
-  /// С какой стороны открыть экран.
   final bool arrival;
 
   @override
@@ -103,7 +94,6 @@ class _FlightDetailsScreenState extends State<FlightDetailsScreen> {
     );
   }
 
-  /// §9.4: полоска — время `refreshed_at`, в часовом поясе телефона.
   String? _refreshedLine() {
     final at = _detail.refreshedAt?.toLocal();
     if (at == null) return null;

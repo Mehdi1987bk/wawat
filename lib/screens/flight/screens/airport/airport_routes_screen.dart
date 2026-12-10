@@ -12,15 +12,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import '../map/airport_distance_screen.dart';
 
-/// `airport/routes` — прямые направления аэропорта.
-///
-/// Ответ — массив направлений; сводных чисел в нём нет. «38 istiqamət ·
-/// gündə 92 uçuş · 21 ölkə · 17 aviaşirkət» считаются здесь по массиву:
-/// направления — длина, рейсы — сумма `averageDailyFlights`, страны —
-/// различные `countryCode`, авиакомпании — различные перевозчики.
-///
-/// Город берётся из самого ответа (`municipalityName`), запрашивать его
-/// отдельно не нужно — в отличие от табло, где города нет.
 class AirportRoutesScreen extends StatefulWidget {
   const AirportRoutesScreen({super.key, required this.code, this.date});
 
@@ -60,7 +51,6 @@ class _AirportRoutesScreenState extends State<AirportRoutesScreen> {
       if (!mounted) return;
       setState(() {
         final list = [...?result.data];
-        // Самые частые направления сверху: порядок ответа произвольный.
         list.sort((a, b) => (b.averageDailyFlights ?? 0)
             .compareTo(a.averageDailyFlights ?? 0));
         _routes = list;
@@ -320,8 +310,6 @@ class _AirportRoutesScreenState extends State<AirportRoutesScreen> {
     );
   }
 
-  /// Полоса — доля от самого частого направления: процентов в ответе нет,
-  /// есть только среднее число рейсов в день.
   Widget _bar(bool d, double? daily, double top) {
     final percent = (daily == null || top <= 0) ? 0.0 : (daily / top);
     return ClipRRect(
@@ -338,8 +326,6 @@ class _AirportRoutesScreenState extends State<AirportRoutesScreen> {
     );
   }
 
-  /// `6.2` — дробь оставляем как есть, целое без хвоста: в ответе это
-  /// среднее, а не счётчик.
   String _daily(double? value) {
     if (value == null) return '—';
     if (value == value.roundToDouble()) return value.round().toString();

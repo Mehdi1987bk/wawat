@@ -3,7 +3,6 @@ import 'aircraft.dart';
 import 'airport.dart';
 import 'flight_enums.dart';
 
-/// Авиакомпания. Может прийти `null` целиком.
 class Airline {
   final String? name;
   final String? iata;
@@ -18,10 +17,6 @@ class Airline {
       );
 }
 
-/// Местное время как строка со смещением: `2026-11-01 13:30+04:00`.
-///
-/// Показывается как есть — ничего не пересчитывается (§7.1). Разбор нужен
-/// только чтобы достать часы и дату для вывода; арифметика идёт по UTC-полям.
 class LocalStamp {
   final String raw;
 
@@ -32,26 +27,22 @@ class LocalStamp {
     return s == null ? null : LocalStamp(s);
   }
 
-  /// `13:30`
   String get clock {
     final m = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(raw);
     if (m == null) return raw;
     return '${m.group(1)!.padLeft(2, '0')}:${m.group(2)}';
   }
 
-  /// `2026-11-01`
   String? get date {
     final m = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(raw);
     return m?.group(0);
   }
 
-  /// Смещение так, как его дал сервер: `+04:00`.
   String? get offset {
     final m = RegExp(r'([+-]\d{2}:?\d{2})$').firstMatch(raw.trim());
     return m?.group(1);
   }
 
-  /// `UTC+4` — для подписи у аэропорта.
   String? get utcLabel {
     final o = offset;
     if (o == null) return null;
@@ -63,8 +54,6 @@ class LocalStamp {
     return 'UTC$sign$hours$tail';
   }
 
-  /// Часы и минуты как количество минут от полуночи местного времени —
-  /// только для сортировки внутри одного табло.
   int? get minutesOfDay {
     final m = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(raw);
     if (m == null) return null;
@@ -75,21 +64,16 @@ class LocalStamp {
   String toString() => raw;
 }
 
-/// Краткая запись рейса (§7.1) — списки, табло, выбор плеча, привязка.
 class FlightSummary {
-  /// Для запросов. На экран не выводится.
   final String number;
 
-  /// Для экрана: `number` с пробелом после кода авиакомпании.
   final String displayNumber;
   final String? flightDate;
   final String? departureCode;
   final String? arrivalCode;
 
-  /// Только для логики: иконка, цвет, ветвления.
   final String? status;
 
-  /// Для показа. Уже переведён — своего словаря статусов нет.
   final String? statusLabel;
   final bool isCargo;
   final Airline? airline;
@@ -99,15 +83,11 @@ class FlightSummary {
   final LocalStamp? departureLocal;
   final LocalStamp? arrivalLocal;
 
-  /// >0 опоздание, <0 прилетит раньше, `null` пересчёта не было.
   final int? departureDelayMinutes;
   final int? arrivalDelayMinutes;
 
-  /// Пришли координаты (`location !== null`). На наших маршрутах почти всегда
-  /// `false` — у Баку нет потока ADS-B.
   final bool isLive;
 
-  /// Подтверждён ли этот конец живым потоком аэропорта (§5).
   final bool departureConfirmed;
   final bool arrivalConfirmed;
 
@@ -159,7 +139,6 @@ class FlightSummary {
     );
   }
 
-  /// Тройка, которой рейс опознаётся везде (§4.1).
   FlightKey? get key => flightDate == null
       ? null
       : FlightKey(
@@ -172,7 +151,6 @@ class FlightSummary {
 
   bool get isCanceled => FlightStatus.isCanceled(status);
 
-  /// Продолжительность — не поле API, считается из `departure_at` / `arrival_at`.
   Duration? get duration {
     final from = departureAt;
     final to = arrivalAt;
@@ -182,11 +160,6 @@ class FlightSummary {
   }
 }
 
-/// `number + flight_date + departure_code` — рейс опознаётся только тройкой.
-///
-/// Один и тот же номер летает в разные даты, а в одну дату может выполнять
-/// несколько плеч, поэтому `departure_code` передаётся во все запросы по
-/// рейсу: в `/detail`, в `POST /watch`, в `DELETE /watch`.
 class FlightKey {
   final String number;
   final String flightDate;
@@ -219,7 +192,6 @@ class FlightKey {
       '$number/$flightDate${departureCode == null ? '' : '/$departureCode'}';
 }
 
-/// Один из четырёх моментов времени у конца рейса: `{utc, local}`.
 class FlightTime {
   final DateTime? utc;
   final LocalStamp? local;
@@ -236,17 +208,14 @@ class FlightTime {
   }
 }
 
-/// Какое из четырёх времён показано. Подписать, какое именно, обязательно.
 enum FlightTimeKind { runway, revised, predicted, scheduled }
 
-/// Конец рейса — `departure` или `arrival` (§7.2).
 class FlightEndpoint {
   final AirportRef? airport;
   final FlightTime? scheduled;
   final FlightTime? revised;
   final FlightTime? predicted;
 
-  /// Факт отрыва или касания — самое достоверное время.
   final FlightTime? runwayTime;
 
   final String? terminal;
@@ -255,8 +224,6 @@ class FlightEndpoint {
   final String? baggageBelt;
   final String? runway;
 
-  /// Своя для каждой стороны: `basic` расписание, `live` живые данные,
-  /// `approximate` оценка. Одна общая плашка на весь рейс будет врать.
   final List<String> quality;
 
   final int? delayMinutes;
@@ -294,7 +261,6 @@ class FlightEndpoint {
     );
   }
 
-  /// Самое достоверное из непустых: runway → revised → predicted → scheduled.
   FlightTimeKind? get bestKind {
     if (runwayTime != null) return FlightTimeKind.runway;
     if (revised != null) return FlightTimeKind.revised;
@@ -323,8 +289,6 @@ class FlightEndpoint {
   bool get hasLiveQuality => quality.contains(FlightQuality.live);
 }
 
-/// Координаты и телеметрия. `null`, если координат нет — тогда курс, высота и
-/// скорость не показываются вообще.
 class FlightLocation {
   final double? lat;
   final double? lon;
@@ -368,8 +332,6 @@ class FlightLocation {
 
   bool get hasPosition => lat != null && lon != null;
 
-  /// Высота для показа (§4.6). В крейсерском полёте приходит `altitude_m: 0`
-  /// и `altitude_ft: 0`, а настоящая высота лежит в `pressure_altitude_ft`.
   int? get shownAltitudeFt {
     final pressure = pressureAltitudeFt;
     if (pressure != null && pressure > 0) return pressure;
@@ -388,14 +350,12 @@ class FlightLocation {
     return feet != null && feet > 0 ? (feet * 0.3048).round() : null;
   }
 
-  /// `pressure_hpa: 0` значит «неизвестно».
   double? get shownPressureHpa {
     final value = pressureHpa;
     return value != null && value > 0 ? value : null;
   }
 }
 
-/// Точка следа. Приходит только в `/detail` и только если координаты были.
 class TrackPoint {
   final double? lat;
   final double? lon;
@@ -425,8 +385,6 @@ class TrackPoint {
   bool get hasPosition => lat != null && lon != null;
 }
 
-/// Полётный план. Приходит редко — его подаёт не каждый рейс.
-/// Нет `route` — нет блока.
 class FlightPlan {
   final String? route;
   final String? rules;
@@ -461,13 +419,11 @@ class FlightPlan {
 
   bool get hasRoute => route != null && route!.trim().isNotEmpty;
 
-  /// Путевые точки — не отдельное поле: строка `route` делится на слова.
   List<String> get waypoints => hasRoute
       ? route!.split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList()
       : const [];
 }
 
-/// Полная карточка рейса (§7.2) — всё, что есть в `/detail`.
 class FlightDetail {
   final FlightSummary summary;
   final String? callSign;
@@ -479,8 +435,6 @@ class FlightDetail {
   final FlightLocation? location;
   final FlightPlan? flightPlan;
 
-  /// Для полосы прогресса и отметки на дуге. `null`, если считать не из чего;
-  /// `100`, если рейс `arrived`; `null` при `canceled` / `diverted`.
   final int? progressPercent;
 
   final List<TrackPoint> track;
@@ -533,14 +487,10 @@ class FlightDetail {
   String? get statusLabel => summary.statusLabel;
   FlightKey? get key => summary.key;
 
-  /// У `/detail` нет `meta`, поэтому время данных берётся отсюда.
   DateTime? get dataTimestamp => refreshedAt ?? sourceUpdatedAt;
 
   bool get hasPosition => location?.hasPosition == true;
 
-  /// Прилёт не подтверждён, а время прилёта уже прошло: «должен был
-  /// приземлиться», но не «приземлился» и не «задерживается» — этого никто
-  /// не подтверждал (§5).
   bool arrivalOverdue(DateTime now) {
     if (summary.arrivalConfirmed) return false;
     final expected = arrival.best?.utc ?? summary.arrivalAt;
@@ -555,7 +505,6 @@ class FlightDetail {
     return now.toUtc().isAfter(expected);
   }
 
-  /// Остаток пути: не поле API — `great_circle_km × (1 − progress / 100)`.
   double? get remainingKm {
     final total = greatCircleKm;
     final progress = progressPercent;

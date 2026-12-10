@@ -404,13 +404,6 @@ class ListingFeedBloc extends PaginableBloc<Listing> {
     return _withoutRepeats(response, page);
   }
 
-  /// Объявление, которое просрочилось между запросами страниц, сервер
-  /// переносит в хвост — и оно приходит второй раз на следующей странице.
-  /// Оставляем первое появление и уже показанное не трогаем: подменить его
-  /// серой копией значило бы поставить серую карточку выше живых (и сломать
-  /// заголовки VIP на главной). Копия наверху устарела так же, как любая
-  /// карточка до обновления ленты: экран объявления берёт свежие данные,
-  /// а предложение на просроченное сервер отклонит сам.
   Pagination<Listing> _withoutRepeats(Pagination<Listing> page, int number) {
     if (number <= initialPaginationPage || data.isEmpty) return page;
     final shown = {for (final listing in data) listing.id};

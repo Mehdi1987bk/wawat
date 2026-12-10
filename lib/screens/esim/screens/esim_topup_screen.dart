@@ -15,8 +15,6 @@ import '../ui/esim_widgets.dart';
 import 'esim_detail_screen.dart';
 import 'esim_failed_screen.dart';
 
-/// Экран 17 — пополнение eSIM. Пакеты как на экране 4; оплата как в §9, при
-/// `ready` — тост и возврат на карточку eSIM.
 class EsimTopupScreen extends StatefulWidget {
   const EsimTopupScreen({super.key, required this.esimId});
 
@@ -293,12 +291,9 @@ class _EsimTopupScreenState extends State<EsimTopupScreen> {
         ),
       );
       if (!mounted) return;
-      // Закрыл окно оплаты, не заплатив (назад/крестик → abandoned) —
-      // просто остаёмся на экране пополнения, без опроса/«готовится».
       if (payResult == null || payResult == CardCheckoutResult.abandoned) {
         return;
       }
-      // Оплата отклонена — тост об ошибке, без опроса.
       if (payResult == CardCheckoutResult.failed) {
         _toastError(EsimApiError(
           status: null,
@@ -307,13 +302,11 @@ class _EsimTopupScreenState extends State<EsimTopupScreen> {
         ));
         return;
       }
-      // success / pending — оплата отправлена, опрашиваем заказ.
     }
     if (!mounted) return;
     await _pollTopup(order.id);
   }
 
-  /// Опрос заказа пополнения: при `ready` — тост и возврат на карточку eSIM.
   Future<void> _pollTopup(String orderId) async {
     _showProcessingDialog();
     final started = DateTime.now();
@@ -358,7 +351,6 @@ class _EsimTopupScreenState extends State<EsimTopupScreen> {
       final fresh = await _api.myEsim(widget.esimId);
       remaining = EsimFmt.data(fresh.usage.remainingBytes);
     } on EsimApiError {
-      // ignore
     }
     if (!mounted) return;
     _dismissDialog();

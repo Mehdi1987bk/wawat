@@ -280,8 +280,6 @@ class _NotificationScreenState
     } on MissingShipmentException {
       if (mounted) _openNotification(item);
     } catch (error) {
-      // 403 правила верификации — шторка уже открыта; 409 «другая сторона
-      // не верифицирована» и прочее — текст сервера.
       if (mounted && !isVerificationGateError(error)) {
         _showMessage(
           errorMessage(

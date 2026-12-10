@@ -7,15 +7,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_status_visual.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `flight/statuses` — словарь статусов.
-///
-/// Тринадцать значений `status` (§8) с иконкой, цветом и объяснением. В
-/// прототипе часть строк ведёт на демонстрационные экраны; здесь это просто
-/// справка: показывать живому человеку выдуманный рейс не нужно.
-///
-/// Подпись статуса на остальных экранах всегда приходит из `status_label` —
-/// этот экран показывает и сырое значение, чтобы совпадало с логами и
-/// уведомлениями.
 class FlightStatusesScreen extends StatelessWidget {
   const FlightStatusesScreen({super.key});
 

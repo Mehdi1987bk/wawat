@@ -1,19 +1,13 @@
 import '../flight_json.dart';
 
-/// Фото борта. Подпись обязательна по лицензии (§4.5): показываете фото —
-/// показывайте `attributions`. Нет `image` — не показывать ни рамку, ни
-/// строки автора и лицензии.
 class AircraftImage {
   final String? url;
   final String? webUrl;
   final String? author;
   final String? title;
 
-  /// Сырой enum провайдера — на экран не выводится, человеческий текст
-  /// собирается в приложении.
   final String? license;
 
-  /// Готовые HTML-строки.
   final List<String> attributions;
 
   const AircraftImage({
@@ -36,7 +30,6 @@ class AircraftImage {
 
   bool get hasImage => url != null;
 
-  /// «Источник» — домен страницы снимка.
   String? get sourceDomain {
     final raw = webUrl;
     if (raw == null) return null;
@@ -46,7 +39,6 @@ class AircraftImage {
   }
 }
 
-/// 11 значений лицензии провайдера.
 class AircraftLicense {
   AircraftLicense._();
 
@@ -62,7 +54,6 @@ class AircraftLicense {
   static const cc0 = 'PublicDomainDedicationCC0';
   static const publicDomainMark = 'PublicDomainMark';
 
-  /// Человеческое имя лицензии. Сырой enum на экране не показывается.
   static String? shortName(String? license) {
     switch (license) {
       case allRightsReserved:
@@ -93,7 +84,6 @@ class AircraftLicense {
   }
 }
 
-/// Борт внутри карточки рейса.
 class AircraftRef {
   final String? reg;
   final String? modeS;
@@ -113,7 +103,6 @@ class AircraftRef {
   }
 }
 
-/// Запись в цепочке регистраций (наш формат, внутри паспорта борта).
 class AircraftRegistration {
   final String? reg;
   final String? modeS;
@@ -139,9 +128,6 @@ class AircraftRegistration {
       );
 }
 
-/// Паспорт борта (§7.6). Для карточки хватает одного запроса
-/// `GET /aircraft/{reg}` — `registrations[]` и `image` уже внутри и в нашем
-/// формате.
 class Aircraft {
   final String registration;
   final String? modeS;
@@ -156,7 +142,6 @@ class Aircraft {
   final int? seats;
   final int? engines;
 
-  /// Слово провайдера: Unknown · Jet · Turboprop · Piston.
   final String? engineType;
 
   final bool isFreighter;
@@ -227,15 +212,12 @@ class Aircraft {
     );
   }
 
-  /// «A20N · Airbus A320neo»
   String? get typeLine {
     final parts = [icaoCode, typeName].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join(' · ');
   }
 }
 
-/// Элемент парка авиакомпании. Ответ провайдера проходит как есть, поэтому
-/// имена полей здесь camelCase.
 class FleetItem {
   final String? reg;
   final String? model;
@@ -278,8 +260,6 @@ class FleetItem {
       );
 }
 
-/// Страница парка: `totalCount` · `pageOffset` · `pageSize` · `hasNextPage` ·
-/// `count` · `items[]`.
 class FleetPage {
   final int? totalCount;
   final int? pageOffset;
@@ -309,9 +289,6 @@ class FleetPage {
       );
 }
 
-/// Запись регистрации из отдельного эндпоинта `#24`: тело провайдера как
-/// есть, ключи camelCase. Это **другой формат**, чем `registrations[]` внутри
-/// паспорта — смешивать их нельзя.
 class ProviderRegistration {
   final String? reg;
   final bool active;
@@ -337,9 +314,6 @@ class ProviderRegistration {
       );
 }
 
-/// Фото из отдельного эндпоинта `#25`: тело провайдера как есть — подписи
-/// лежат в `htmlAttributions`, а не в `attributions`, и есть `description`,
-/// которого нет в нашем формате.
 class ProviderAircraftImage {
   final String? url;
   final String? webUrl;
@@ -370,8 +344,6 @@ class ProviderAircraftImage {
         htmlAttributions: jStringList(json['htmlAttributions']),
       );
 
-  /// Приводит провайдерский формат к нашему, чтобы экран галереи рисовался
-  /// одним кодом независимо от источника.
   AircraftImage toAircraftImage() => AircraftImage(
         url: url,
         webUrl: webUrl,

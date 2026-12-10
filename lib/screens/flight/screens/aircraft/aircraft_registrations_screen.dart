@@ -9,15 +9,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `aircraft/registrations` — под какими номерами борт летал.
-///
-/// Запроса нет: `registrations[]` приходит внутри паспорта (§9.5). Отдельный
-/// эндпоинт `/aircraft/{reg}/registrations` существует, но отдаёт **другой**
-/// формат (camelCase провайдера) — смешивать их нельзя, и лишний запрос здесь
-/// не нужен.
-///
-/// Конца периода («— 21 may 2020») в ответе нет: он берётся из даты
-/// следующей, более новой регистрации. У самой новой конца нет — «indi».
 class AircraftRegistrationsScreen extends StatelessWidget {
   const AircraftRegistrationsScreen({super.key, required this.aircraft});
 
@@ -58,8 +49,6 @@ class AircraftRegistrationsScreen extends StatelessWidget {
                     for (var i = 0; i < rows.length; i++)
                       _Row(
                         registration: rows[i],
-                        // Конец периода — начало следующей, более новой
-                        // записи. Для самой новой периода конца нет.
                         until: i == 0 ? null : rows[i - 1].registeredOn,
                         last: i == rows.length - 1,
                       ),
@@ -73,8 +62,6 @@ class AircraftRegistrationsScreen extends StatelessWidget {
     );
   }
 
-  /// От новых к старым: в ответе порядок не обещан, а экран читается только
-  /// сверху вниз по времени.
   List<AircraftRegistration> _sorted() {
     final rows = [...aircraft.registrations];
     rows.sort((a, b) {
@@ -88,7 +75,6 @@ class AircraftRegistrationsScreen extends StatelessWidget {
     return rows;
   }
 
-  /// Пояснение из прототипа: номер меняется при продаже, Mode-S — нет.
   Widget _modeSNote(BuildContext context) {
     final d = fDark(context);
     return FCard(
@@ -153,7 +139,6 @@ class _Row extends StatelessWidget {
 
   final AircraftRegistration registration;
 
-  /// Дата следующей регистрации — конец этого периода. `null` — «indi».
   final String? until;
 
   final bool last;
@@ -244,8 +229,6 @@ class _Row extends StatelessWidget {
     );
   }
 
-  /// «21 may 2020 — indi». Без начальной даты период не пишется: конец без
-  /// начала ничего не говорит.
   String? _period() {
     final from = registration.registeredOn;
     if (from == null || from.isEmpty) return null;

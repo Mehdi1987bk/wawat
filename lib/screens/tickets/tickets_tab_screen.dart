@@ -5,11 +5,6 @@ import '../../presentation/resourses/theme_colors.dart';
 import '../../services/localization_service.dart';
 import 'tickets_text.dart';
 
-/// Вкладка «Bilet» нижнего меню.
-///
-/// Пункт есть в макете, но модуль билетов ещё не спроектирован: экранов,
-/// эндпоинтов и поставщика нет (§3 руководства по рейсам). Пока вкладка
-/// честно говорит, что раздел готовится.
 class TicketsTabScreen extends StatelessWidget {
   const TicketsTabScreen({super.key});
 
@@ -18,14 +13,11 @@ class TicketsTabScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final media = MediaQuery.of(context);
 
-    // Экран создаётся один раз и живёт в стеке вкладок, поэтому за сменой
-    // языка следит сам.
     return ListenableBuilder(
       listenable: LocalizationService.instance,
       builder: (context, _) => ColoredBox(
         color: cScreen(isDark),
         child: Padding(
-          // Нижнее меню плавает поверх вкладок.
           padding: EdgeInsets.only(
             top: media.padding.top,
             bottom: 64 + media.padding.bottom,

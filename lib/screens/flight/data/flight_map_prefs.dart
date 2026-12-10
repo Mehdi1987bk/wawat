@@ -3,18 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ui/flight_tokens.dart';
 
-/// Что человек выбрал на экранах «Xəritə qatları» и «Süzgəclər».
-///
-/// Ни слои, ни фильтры на сервер не уходят: это настройка вида, и запросов
-/// от неё не прибавляется (§9.2 — «Yalnız görünüş ayarıdır», «Süzgəc yerli
-/// tətbiq olunur»). Храним на телефоне, чтобы радар открывался в том виде,
-/// в каком его оставили.
-///
-/// Отличие от прототипа (§16): в макете «Yalnız havada olanlar» и
-/// «Yük uçuşları» выставлены так, что часть подписанных рейсов с радара
-/// пропадает сразу при входе. По замеру гайда (§5) бакинский трафик почти
-/// целиком не в воздухе, и такой радар выглядел бы сломанным, поэтому по
-/// умолчанию показывается всё, а фильтры человек включает сам.
 class FlightMapPrefs extends ChangeNotifier {
   FlightMapPrefs._();
 
@@ -53,14 +41,10 @@ class FlightMapPrefs extends ChangeNotifier {
   bool get airborneOnly => _airborneOnly;
   bool get showCargo => _cargo;
 
-  /// «Mövqesi var» — чип на радаре и тумблер на экране фильтров. По замеру
-  /// гайда (§5) в Баку позиция не приходит почти никогда, поэтому по
-  /// умолчанию фильтр выключен: иначе радар был бы пуст.
   bool get positionOnly => _positionOnly;
 
   bool get loaded => _loaded;
 
-  /// Включён ли хоть один фильтр — от этого зависит значок на кнопке воронки.
   bool get filtered =>
       _scope != FMapScope.all ||
       _altitude != FMapAltitude.any ||
@@ -148,7 +132,6 @@ class FlightMapPrefs extends ChangeNotifier {
     await _save((prefs) => prefs.setBool(_positionKey, value));
   }
 
-  /// «Süzgəcləri sıfırla» — когда фильтр не оставил на радаре ничего.
   Future<void> resetFilters() async {
     _scope = FMapScope.all;
     _altitude = FMapAltitude.any;
@@ -189,14 +172,6 @@ class FlightMapPrefs extends ChangeNotifier {
       );
 }
 
-/// Какие рейсы попадают на радар.
-///
-/// Радар строится только из подписок и выбранных рейсов — запроса «все
-/// самолёты в районе» в API нет (§9.2). Поэтому «Hamısı» это подписки плюс
-/// отмеченные на телефоне рейсы, «İzlədiyim» — только подписки с сервера, а
-/// «Bizim marşrutlar» — те подписки, у которых есть привязанное объявление.
 enum FMapScope { all, ourRoutes, watched }
 
-/// Высота. Применима только к рейсам, у которых пришла позиция: высота,
-/// скорость и курс приходят лишь вместе с `location` (§9.2).
 enum FMapAltitude { any, high, descending }

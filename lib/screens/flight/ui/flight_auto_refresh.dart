@@ -2,11 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-/// Автообновление открытого экрана (§3): карточка рейса в воздухе и радар — не
-/// чаще раза в 90 секунд, табло — не чаще раза в 60.
-///
-/// Тик пропускается, если приложение свёрнуто, поверх экрана открыт другой или
-/// прошлый тик ещё не закончился: бюджет запросов на это не тратится.
 mixin FAutoRefresh<T extends StatefulWidget> on State<T> {
   Timer? _autoRefresh;
   bool _ticking = false;
@@ -25,7 +20,6 @@ mixin FAutoRefresh<T extends StatefulWidget> on State<T> {
     try {
       await tick();
     } catch (_) {
-      // Фоновый тик ошибок не показывает: на экране остаётся то, что было.
     } finally {
       _ticking = false;
     }

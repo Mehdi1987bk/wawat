@@ -12,15 +12,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `airport/runways` — по карточке на каждый **конец** полосы.
-///
-/// В массиве один элемент — это один порог: `name` одиночное («16»), пары
-/// «16/34» в API нет. Поэтому и заголовок говорит о головах полос, а не о
-/// полосах, а число полос считается здесь — делением на два по парам
-/// направлений.
-///
-/// Тот же массив приходит внутри карточки лимана (`runways[]`), так что
-/// отдельный запрос нужен только когда экран открыли без карточки.
 class AirportRunwaysScreen extends StatefulWidget {
   const AirportRunwaysScreen({super.key, this.airport, this.code});
 
@@ -93,8 +84,6 @@ class _AirportRunwaysScreenState extends State<AirportRunwaysScreen> {
     );
   }
 
-  /// Заголовок — прямо из `runway_count`, когда он есть: это измеренное
-  /// число голов, а не наша догадка.
   int get _count => widget.airport?.runwayCount ?? _runways.length;
 
   String? _heroMessage() {
@@ -213,7 +202,6 @@ class _AirportRunwaysScreenState extends State<AirportRunwaysScreen> {
     );
   }
 
-  /// Полоса как картинка: направление головы показано стрелкой.
   Widget _strip(Runway runway) {
     final d = fDark(context);
     return Container(

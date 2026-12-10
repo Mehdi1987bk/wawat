@@ -8,7 +8,6 @@ import '../esim_api.dart';
 import '../esim_text.dart';
 import '../ui/esim_widgets.dart';
 
-/// Экран условий продажи eSIM — `GET /pages/esim-terms` (markdown из CMS).
 class EsimTermsScreen extends StatefulWidget {
   const EsimTermsScreen({super.key, this.slug});
 
@@ -86,8 +85,6 @@ class _EsimTermsScreenState extends State<EsimTermsScreen> {
     );
   }
 
-  /// Лёгкий разбор markdown: заголовки `#`, списки `-`, абзацы. Полноценный
-  /// рендер здесь не нужен — это юридический текст из CMS.
   Widget _markdown(bool d, String body) {
     final lines = body.replaceAll('\r\n', '\n').split('\n');
     final widgets = <Widget>[];

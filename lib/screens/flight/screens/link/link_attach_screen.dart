@@ -26,23 +26,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import 'link_listing_screen.dart';
 
-/// `link/attach` — рейс привязывается к объявлению.
-///
-/// Два пути, как в прототипе:
-///
-/// * **Новое объявление.** Подписка оформляется здесь (ошибку видно сразу,
-///   пока человек на этом экране), затем открывается обычный экран создания
-///   объявления с уже заполненными маршрутом, датой, временем и номером.
-///   Дальше идёт родной путь приложения — шаг веса и цены, затем предложение
-///   продвижения. Связка запоминается в момент создания.
-/// * **Существующее объявление.** Поля рейса дописываются в объявление
-///   (`PATCH /listings/{id}`), оформляется подписка, и экран переходит к
-///   карточке объявления — ровно как в прототипе.
-///
-/// Чего сервер пока не умеет (§15): кода аэропорта вылета объявление не
-/// принимает, а `listing_id` подписки — внутреннее число, которого у
-/// приложения нет. Поэтому код вылета и ULID объявления ложатся в
-/// [FlightLinkStore] на телефоне, и подписка уходит без `listing_id`.
 class LinkAttachScreen extends StatefulWidget {
   const LinkAttachScreen({
     super.key,
@@ -97,7 +80,6 @@ class _LinkAttachScreenState extends State<LinkAttachScreen> {
       final matched = result.filters.where((f) => f.key == 'active');
       setState(() {
         _active = result.page.data;
-        // Счётчик из `meta.filters`, а не из длины страницы: страница первая.
         _activeCount =
             matched.isEmpty ? result.page.data.length : matched.first.count;
         _loadingListings = false;
@@ -347,9 +329,6 @@ class _LinkAttachScreenState extends State<LinkAttachScreen> {
     );
   }
 
-  /// Выбор объявления — этого экрана в прототипе нет: там кнопка «Mövcud
-  /// elana bağla» ведёт дальше сразу. Но привязать рейс можно только к
-  /// конкретному объявлению, поэтому список открывается здесь же.
   List<Widget> _listingPicker() {
     final d = fDark(context);
     if (_loadingListings) return const [FListSkeleton(rows: 2)];
@@ -484,9 +463,6 @@ class _LinkAttachScreenState extends State<LinkAttachScreen> {
       _error = null;
     });
     try {
-      // Подписка оформляется первой: её отказ видно здесь, а не после того,
-      // как объявление уже создано. `listing_id` не передаётся — он ждёт
-      // внутреннее число, которого у приложения нет (§15).
       await _repo.watch(key, events: WatchEvent.defaults);
       if (!mounted) return;
       if (_newListing) {
@@ -577,9 +553,6 @@ class _LinkAttachScreenState extends State<LinkAttachScreen> {
     );
   }
 
-  /// Город объявления и город аэропорта — разные справочники. Совпадение
-  /// ищется по названию; не нашлось — поле останется пустым, человек выберет
-  /// город сам.
   Future<(City?, City?)> _resolveCities() async {
     final repository = sl.get<AuthRepository>();
     Future<City?> find(String? name) async {
@@ -601,7 +574,6 @@ class _LinkAttachScreenState extends State<LinkAttachScreen> {
     return (from, to);
   }
 
-  /// `TK 333` → `TK333`: у объявления поле не длиннее 8 символов.
   String _compactNumber(String number) {
     final compact = number.replaceAll(' ', '').toUpperCase();
     return compact.length > 8 ? compact.substring(0, 8) : compact;

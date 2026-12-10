@@ -229,12 +229,6 @@ Future<TimeOfDay?> _showWawatTimePicker({
   );
 }
 
-/// Данные выбранного рейса для объявления-поездки.
-///
-/// Приходит из раздела рейсов: человек выбрал рейс в списке, и маршрут, дата,
-/// время и номер подставляются сами — заполнять их руками больше не нужно.
-/// [onCreated] вызывается сразу после успешного создания: раздел рейсов
-/// запоминает, какому объявлению какой рейс соответствует.
 class TripFlightPrefill {
   const TripFlightPrefill({
     this.fromCity,
@@ -250,7 +244,6 @@ class TripFlightPrefill {
   final DateTime? flightDate;
   final TimeOfDay? flightTime;
 
-  /// Компактный номер, максимум 8 символов: `TK333`, не `TK 333`.
   final String? flightNumber;
 
   final void Function(Listing listing)? onCreated;
@@ -263,7 +256,6 @@ class CreatePostScreen extends BaseScreen<CreatePostBloc> {
 
   final Listing? repostListing;
 
-  /// Рейс, выбранный в разделе рейсов.
   final TripFlightPrefill? flightPrefill;
 
   CreatePostScreen({
@@ -1296,7 +1288,6 @@ class _CreatePostScreenState
       _showCreated(response);
     } catch (error) {
       if (!mounted) return;
-      // 403 правила верификации: шторку уже открыл перехватчик.
       if (isVerificationGateError(error)) return;
       if (widget.repostListing != null &&
           bloc.isUnprocessable(error) &&

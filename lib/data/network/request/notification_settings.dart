@@ -9,7 +9,6 @@ class NotificationSettings {
   final bool? notifySavedSearch;
   final bool? notifyMarketing;
 
-  /// `notify_flights` — уведомления по отслеживаемым рейсам.
   final bool? notifyFlights;
 
   final String? quietHoursStart;

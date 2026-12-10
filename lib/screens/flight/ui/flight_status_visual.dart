@@ -5,11 +5,6 @@ import '../data/models/flight_enums.dart';
 import '../flight_text.dart';
 import 'flight_tokens.dart';
 
-/// Как показывать статус рейса: иконка, цвет, запасная подпись.
-///
-/// Подпись на экране берётся из `status_label` — он уже переведён сервером.
-/// [label] здесь нужна только там, где своего ответа нет: словарь статусов и
-/// редкий случай пустого `status_label`.
 class FlightStatusVisual {
   final IconData icon;
   final FTone tone;
@@ -24,8 +19,6 @@ class FlightStatusVisual {
   });
 }
 
-/// Порядок — как на экране словаря статусов в прототипе (он отличается от
-/// порядка перечисления в гайде).
 const flightStatusOrder = <String>[
   FlightStatus.expected,
   FlightStatus.checkIn,
@@ -141,10 +134,6 @@ FlightStatusVisual fStatusVisual(String? status) {
   }
 }
 
-/// Иконка и тон уведомления по рейсу — девять типов из §8.
-///
-/// Подпись не нужна: заголовок и текст приходят от сервера уже переведённые.
-/// Здесь только то, чего в ответе нет — чем событие отличается на глаз.
 ({IconData icon, FTone tone}) fFlightNotifVisual(String? type) =>
     switch (type) {
       FlightNotificationType.statusChanged => (

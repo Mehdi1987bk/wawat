@@ -85,8 +85,6 @@ class CallInterceptor extends Interceptor {
     }
   }
 
-  /// Два независимых 403: проверка e-mail (`EMAIL_NOT_VERIFIED`, сервер
-  /// отдаёт её первой) и правило верификации (`VERIFICATION_REQUIRED`).
   Future<void> _handleForbidden(
     DioException err,
     ErrorInterceptorHandler handler,
@@ -126,8 +124,6 @@ class CallInterceptor extends Interceptor {
     '/blocks',
     '/reviews/mine',
     '/referrals',
-    // Слежение за рейсами: гостю эти пути отправлять нельзя — 401 на них
-    // уводит сессию в выход, а подписка по замыслу предлагает экран входа.
     '/me/flight-watches',
     '/watch',
   ];

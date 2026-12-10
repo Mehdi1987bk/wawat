@@ -5,16 +5,7 @@ import '../../../../../data/network/response/listing_response.dart';
 import '../../../../../presentation/resourses/wawat_dark.dart';
 import '../../../../../services/localization_service.dart';
 
-/// Вид просроченного объявления (`is_expired == true`) — общий для карточки
-/// в ленте и экрана деталей.
-///
-/// Просроченное объявление не прячется и не пересортировывается: сервер сам
-/// ставит его после живых. Клиент только приглушает его и убирает кнопку
-/// предложения — на просроченное сервер предложение всё равно не примет.
 
-/// Подпись плашки. Текст всегда серверный: `status_label`, а в первые
-/// минуты после вылета, пока крон ещё не перевёл `status` в `expired`
-/// (и `status_label` всё ещё «Активно»), — CMS-ключ того же статуса.
 String listingExpiredLabel(Listing listing) {
   final serverLabel = listing.statusLabel?.trim() ?? '';
   if (listing.status == 'expired' && serverLabel.isNotEmpty) {
@@ -23,9 +14,6 @@ String listingExpiredLabel(Listing listing) {
   return tr('enum.listing_status.expired', 'Vaxtı keçib');
 }
 
-/// Запасные переводы для полосы «срок истёк», пока бэкенд не добавил
-/// ключ `listing.expired_notice` в CMS (заявка — docs/i18n-new-keys.json).
-/// Как только ключ появится в `/content`, `tr()` отдаст текст из CMS.
 const Map<String, String> _expiredNoticeFallbacks = {
   'az': 'Bu elanın vaxtı keçib',
   'en': 'This listing has expired',
@@ -35,7 +23,6 @@ const Map<String, String> _expiredNoticeFallbacks = {
   'es': 'Este anuncio ha caducado',
 };
 
-/// Текст неактивной полосы на экране деталей вместо кнопки предложения.
 String listingExpiredNotice() {
   final locale = LocalizationService.instance.locale;
   return tr(
@@ -44,15 +31,13 @@ String listingExpiredNotice() {
   );
 }
 
-/// Обесцвечивание фото и аватара (коэффициенты яркости Rec. 709).
 const ColorFilter listingGrayscaleFilter = ColorFilter.matrix(<double>[
-  0.2126, 0.7152, 0.0722, 0, 0, //
-  0.2126, 0.7152, 0.0722, 0, 0, //
-  0.2126, 0.7152, 0.0722, 0, 0, //
-  0, 0, 0, 1, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0.2126, 0.7152, 0.0722, 0, 0,
+  0, 0, 0, 1, 0,
 ]);
 
-/// Оборачивает [child] в обесцвечивание, когда [enabled].
 class ListingGrayscale extends StatelessWidget {
   final bool enabled;
   final Widget child;
@@ -70,9 +55,6 @@ class ListingGrayscale extends StatelessWidget {
   }
 }
 
-/// Плашка статуса просроченного объявления: часы с обратным отсчётом +
-/// подпись с сервера. Всегда в полную непрозрачность — приглушается
-/// содержимое карточки, а не сама плашка.
 class ListingExpiredPill extends StatelessWidget {
   final String label;
 

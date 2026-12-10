@@ -12,18 +12,6 @@ import '../../flight_text.dart';
 import '../../ui/flight_states.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `watch/settings` — настройки уведомлений.
-///
-/// Ключи общие с приложением (`PUT /profile/notifications`), поэтому экран
-/// отправляет только те, что сам показывает: все поля `sometimes`, остальные
-/// настройки человека остаются как были.
-///
-/// `notify_flights` выключает все девять рейсовых типов сразу — и push, и
-/// внутри приложения (§11). Отдельного «в приложении» ключа у сервера нет,
-/// поэтому такого тумблера на экране тоже нет.
-///
-/// Тихие часы задаются парой: один ключ без второго сервер отклоняет (422),
-/// а оба пустых значения выключают их совсем.
 class WatchSettingsScreen extends StatefulWidget {
   const WatchSettingsScreen({super.key});
 
@@ -67,8 +55,6 @@ class _WatchSettingsScreenState extends State<WatchSettingsScreen> {
       final user = await _repository.userDetails.first;
       _apply(user.notifications);
     } catch (_) {
-      // Значения по умолчанию уже выставлены — экран не должен падать из-за
-      // одного запроса.
     } finally {
       if (mounted) {
         setState(() {
@@ -241,7 +227,6 @@ class _WatchSettingsScreenState extends State<WatchSettingsScreen> {
       );
       return;
     }
-    // Оба ключа пустыми — так тихие часы снимаются; по одному сервер не берёт.
     await _save(
       const NotificationSettings(clearQuietHours: true),
       () {
@@ -279,8 +264,6 @@ class _WatchSettingsScreenState extends State<WatchSettingsScreen> {
         '${picked.minute.toString().padLeft(2, '0')}';
   }
 
-  /// Отправляется только изменённый ключ: остальные настройки человека
-  /// трогать нельзя, а все поля у эндпоинта необязательные.
   Future<void> _save(NotificationSettings body, VoidCallback apply) async {
     if (_saving) return;
     setState(() {
@@ -301,7 +284,6 @@ class _WatchSettingsScreenState extends State<WatchSettingsScreen> {
           ft('watch_settings_failed', 'Ayar saxlanmadı'),
         ),
       );
-      // Вернуть экран к тому, что реально лежит на сервере.
       await _load();
     }
   }

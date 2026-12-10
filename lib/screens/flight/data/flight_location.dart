@@ -1,17 +1,8 @@
 import 'package:geolocator/geolocator.dart';
 
-/// Где находится телефон — только для экрана «Yaxınlıqda».
-///
-/// Имя не `FlightLocation`: так называется позиция самолёта в ответе `/detail`.
-///
-/// `/airports/nearby` принимает одни координаты: поиска по IP у провайдера
-/// нет (§15). Точность нужна грубая — аэропорты ищутся в радиусе сотен
-/// километров, поэтому запрашивается `low`, и без разрешения экран просто
-/// показывает выбранные вручную аэропорты.
 class FlightGeo {
   FlightGeo._();
 
-  /// Чем кончилась попытка определить место.
   static Future<FlightPlace> current() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return const FlightPlace.unavailable(FlightPlaceProblem.serviceOff);
@@ -41,7 +32,6 @@ class FlightGeo {
         accuracyM: position.accuracy,
       );
     } catch (_) {
-      // Таймаут или отказ железа: это не ошибка экрана, просто места нет.
       return const FlightPlace.unavailable(FlightPlaceProblem.noFix);
     }
   }

@@ -13,7 +13,6 @@ import '../esim_text.dart';
 import 'esim_destination_screen.dart';
 import 'esim_my_screen.dart';
 
-/// Экран 11 — eSIM не выдана, деньги возвращаются.
 class EsimFailedScreen extends StatelessWidget {
   const EsimFailedScreen({super.key, required this.order});
 
@@ -123,8 +122,6 @@ class EsimFailedScreen extends StatelessWidget {
   }
 }
 
-/// Экран-результат «Pul qaytarıldı» — отмена без ошибки выдачи (`refunded`,
-/// `failure == null`).
 class EsimRefundedScreen extends StatelessWidget {
   const EsimRefundedScreen({super.key, required this.order});
 

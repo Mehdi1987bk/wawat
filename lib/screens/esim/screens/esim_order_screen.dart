@@ -16,7 +16,6 @@ import '../ui/esim_widgets.dart';
 import 'esim_processing_screen.dart';
 import 'esim_terms_screen.dart';
 
-/// Экран 7 — заказ и оплата (и лист ошибки оплаты).
 class EsimOrderScreen extends StatefulWidget {
   const EsimOrderScreen({
     super.key,
@@ -169,9 +168,6 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
         ],
         const SizedBox(height: 14),
         _paymentMethod(d),
-        // Промокод скрыт — на eSIM промокодов не будет (2026-12-10).
-        // const SizedBox(height: 14),
-        // _promo(d, q),
         const SizedBox(height: 14),
         _terms(d),
       ],
@@ -308,8 +304,6 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
         ],
       );
 
-  // Пока не используется: блок промокода скрыт на экране заказа (2026-12-10).
-  // ignore: unused_element
   Widget _promo(bool d, EsimQuote q) {
     final promo = q.promo;
     final applied = promo != null && promo.applicable;
@@ -632,7 +626,6 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
 
   Future<void> _handleOrder(EsimOrder order) async {
     final url = order.payment.checkoutUrl;
-    // Бесплатный заказ (промокод 100 %) WebView не открывает (§9, п.2).
     if (order.status == 'pending_payment' && url != null && url.isNotEmpty) {
       final payResult = await Navigator.of(context).push<CardCheckoutResult>(
         MaterialPageRoute(
@@ -643,20 +636,15 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
         ),
       );
       if (!mounted) return;
-      // Закрыл окно оплаты, не заплатив (назад/крестик → abandoned) —
-      // просто остаёмся на заказе, без экрана «готовится».
       if (payResult == null || payResult == CardCheckoutResult.abandoned) {
         return;
       }
-      // Оплата отклонена — показываем ошибку оплаты, без «готовится».
       if (payResult == CardCheckoutResult.failed) {
         _showPaymentFailed(order.id);
         return;
       }
-      // success / pending — оплата отправлена, идём на экран «готовится».
     }
     if (!mounted) return;
-    // Решение об успехе — только по GET /esim/orders/{id} на экране 9.
     final result = await EsimNav.push<String>(
       context,
       EsimProcessingScreen(orderId: order.id),
@@ -703,8 +691,6 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
     );
   }
 
-  /// Лист ошибки оплаты (экран 11, последний пункт) + повторная оплата через
-  /// `POST /esim/orders/{id}/pay`.
   void _showPaymentFailed(String orderId) {
     final d = fDark(context);
     bool busy = false;

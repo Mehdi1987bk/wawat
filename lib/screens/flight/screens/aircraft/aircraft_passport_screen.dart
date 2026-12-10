@@ -19,23 +19,6 @@ import 'aircraft_gallery_screen.dart';
 import 'aircraft_registrations_screen.dart';
 import 'aircraft_timeline_screen.dart';
 
-/// `aircraft/passport` — паспорт борта.
-///
-/// Один запрос `GET /aircraft/{reg}` отдаёт всё: кто это, чем летает, фото,
-/// даты производства и цепочку регистраций. Поэтому остальные четыре экрана
-/// раздела своих запросов не делают — им передаётся этот же объект.
-///
-/// Чего в этом ответе нет (§9.5): ключа `meta`. Значит и полоски «данные
-/// на …» здесь быть не должно — ответ идёт из нашего каталога, а не от
-/// поставщика. Пустые поля из ответа выпадают целиком, поэтому каждая строка
-/// проверяется на наличие.
-///
-/// Отличия от прототипа (§16):
-/// • Нет звёздочки «в избранное»: избранных самолётов нет ни в API, ни на
-///   телефоне, и показывать их было бы негде.
-/// • «Şirkətin filosu» открывается только когда код авиакомпании известен из
-///   рейса, откуда пришли: в ответе по борту есть `airline_name`, но не код,
-///   а `/airlines/{kod}/fleet` просит именно код.
 class AircraftPassportScreen extends StatefulWidget {
   const AircraftPassportScreen({
     super.key,
@@ -46,7 +29,6 @@ class AircraftPassportScreen extends StatefulWidget {
 
   final String registration;
 
-  /// IATA или ICAO авиакомпании — приходит с карточки рейса.
   final String? airlineCode;
   final String? airlineName;
 
@@ -59,7 +41,6 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
 
   Aircraft? _aircraft;
 
-  /// Рейс этого борта сегодня (#5). Нет рейса — нет и кнопки.
   FlightSummary? _today;
   FlightError? _error;
   bool _loading = true;
@@ -102,11 +83,9 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
           .where((flight) => flight.key != null)
           .toList();
       if (!mounted || known.isEmpty) return;
-      // Самолёт за день летает несколько раз: важнее тот рейс, что в воздухе.
       final airborne = known.where((f) => FlightStatus.isInAir(f.status));
       setState(() => _today = airborne.firstOrNull ?? known.first);
     } catch (_) {
-      // Кнопка — дополнение: паспорт работает и без неё.
     }
   }
 
@@ -212,7 +191,6 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
         : parts.join(' · ');
   }
 
-  /// `6.4` → `6.4`, но целое показывается без хвоста: «6 yaş», а не «6.0».
   String _age(double years) => years == years.roundToDouble()
       ? '${years.round()}'
       : years.toStringAsFixed(1);
@@ -264,10 +242,7 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
     ];
   }
 
-  // ───────────────────────────── Фото ─────────────────────────────
 
-  /// Фото показывается только вместе с подписью об авторстве — это условие
-  /// лицензии (§4.5), а не украшение.
   Widget _photo(Aircraft aircraft) {
     final d = fDark(context);
     final image = aircraft.image!;
@@ -314,7 +289,6 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
               ),
       );
 
-  // ───────────────────────────── Карточки ─────────────────────────────
 
   Widget _identity(Aircraft aircraft) {
     final rows = <FRow>[
@@ -351,8 +325,6 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
     return _card(ft('aircraft_technical', 'Texniki'), rows);
   }
 
-  /// «2 × Jet». Слово двигателя приходит от поставщика (Unknown · Jet ·
-  /// Turboprop · Piston), человеческий текст собирается здесь.
   String _engines(Aircraft aircraft) {
     final type = fEngineType(aircraft.engineType);
     final count = aircraft.engines;
@@ -440,7 +412,6 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
           children: [
             FCardTitle(title),
             const SizedBox(height: 2),
-            // Последняя строка карточки идёт без разделителя.
             for (var i = 0; i < rows.length; i++)
               FRow(
                 rows[i].label,
@@ -456,7 +427,6 @@ class _AircraftPassportScreenState extends State<AircraftPassportScreen> {
       FRow(label, value: value ?? '—', mono: mono);
 }
 
-/// Слово поставщика о двигателе → человеческое. `Unknown` на экран не идёт.
 String? fEngineType(String? raw) {
   switch (raw) {
     case 'Jet':

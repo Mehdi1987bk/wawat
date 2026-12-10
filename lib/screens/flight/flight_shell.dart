@@ -9,15 +9,8 @@ import 'flight_text.dart';
 import 'ui/flight_tokens.dart';
 import 'ui/flight_widgets.dart';
 
-/// Пять разделов модуля. Панель-переключатель (`mbar`) есть только на их
-/// корневых экранах — на остальных путь назад один, стрелкой.
 enum FlightSection { map, search, airports, watch, more }
 
-/// Каркас экрана раздела.
-///
-/// Небо прокручивается вверх под закреплённой шапкой того же цвета — так в
-/// прототипе. Шапка закреплена ради строки состояния телефона: иначе под
-/// часами проезжал бы светлый контент.
 class FlightScaffold extends StatelessWidget {
   const FlightScaffold({
     super.key,
@@ -40,38 +33,26 @@ class FlightScaffold extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// Содержимое неба под шапкой.
   final Widget? hero;
 
   final List<FSkyAction> actions;
   final VoidCallback? onBack;
 
-  /// Если задан — показывается панель разделов, закреплённая сверху.
   final FlightSection? section;
 
-  /// Текст полоски «данные на …» (§4.2). Не ошибка.
   final String? stale;
 
   final List<Widget> slivers;
 
-  /// Кнопка внизу. Отступ ОС резервируется здесь, экранам об этом думать
-  /// не нужно.
   final Widget? bottom;
 
   final ScrollController? controller;
   final IconData backIcon;
 
-  /// Показывать ли стрелку назад. По умолчанию решает история навигации, но
-  /// корню раздела, открытому вкладкой нижнего меню, возвращаться некуда:
-  /// стрелка там увела бы человека из всего приложения.
   final bool? showBack;
 
-  /// Запас снизу: когда раздел открыт вкладкой, поверх него лежит нижнее меню
-  /// приложения, и последняя карточка иначе уезжает под него.
   final double bottomInset;
 
-  /// Потянуть вниз, чтобы обновить (§3). Экран передаёт свою обычную загрузку:
-  /// кэш пропускает её сам — см. [FlightRepository.refreshing].
   final Future<void> Function()? onRefresh;
 
   @override
@@ -92,16 +73,9 @@ class FlightScaffold extends StatelessWidget {
             scrolledUnderElevation: 0,
             systemOverlayStyle: SystemUiOverlayStyle.light,
             automaticallyImplyLeading: false,
-            // Явно: на iOS Material центрирует заголовок, если действий меньше
-            // двух, а тёмная тема приложения это переопределяет своей
-            // `appBarTheme`. Без этой строки одна и та же шапка выходит по
-            // центру в светлой теме и слева в тёмной. В макете — слева.
             centerTitle: false,
             titleSpacing: 0,
             toolbarHeight: 52,
-            // Align держит кружок 36×36: без него AppBar растягивает его на
-            // всю ширину слота, и заголовок встаёт к стрелке вплотную.
-            // Слот = 16 слева + 36 кружок + 12 до заголовка.
             leading: canBack
                 ? Padding(
                     padding: const EdgeInsets.only(left: 16),
@@ -175,7 +149,6 @@ class FlightScaffold extends StatelessWidget {
           ? scroll
           : RefreshIndicator(
               color: FT.brand,
-              // Иначе значок выезжает из-под закреплённой шапки неба.
               edgeOffset: MediaQuery.paddingOf(context).top + 52,
               onRefresh: () => FlightRepository.refreshing(refresh),
               child: scroll,
@@ -221,9 +194,6 @@ class _ChipBarHeader extends SliverPersistentHeaderDelegate {
 
   final FlightSection section;
 
-  /// Нужен только для [shouldRebuild]: при смене темы создаётся новый
-  /// делегат с тем же разделом, и без этой проверки панель осталась бы в
-  /// старых цветах.
   final Color background;
 
   static const _height = 52.0;
@@ -276,7 +246,6 @@ class _ChipBarHeader extends SliverPersistentHeaderDelegate {
       old.section != section || old.background != background;
 }
 
-/// Содержимое экрана с отступами прототипа: 16 по бокам, 18 сверху.
 class FlightBody extends StatelessWidget {
   const FlightBody({
     super.key,

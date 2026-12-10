@@ -1,6 +1,5 @@
 import '../flight_json.dart';
 
-/// Аэропорт внутри `departure` / `arrival` карточки рейса (§7.2).
 class AirportRef {
   final String? iata;
   final String? icao;
@@ -33,22 +32,17 @@ class AirportRef {
         lon: jDouble(json['lon']),
       );
 
-  /// Во всех дальнейших запросах используется IATA, а если его нет — ICAO.
   String? get code => iata ?? icao;
 
   bool get hasPosition => lat != null && lon != null;
 }
 
-/// Полоса (точнее — её голова): в массиве каждый элемент это один конец.
-/// Пары «16/34» в API нет, `name` — одно значение.
 class Runway {
   final String? name;
   final int? trueHeading;
   final int? lengthM;
   final int? widthM;
 
-  /// Сырое английское значение провайдера: Unknown · Asphalt · Concrete ·
-  /// Grass · Dirt · Gravel · DryLakebed · Water · Snow.
   final String? surface;
 
   final bool isClosed;
@@ -84,9 +78,7 @@ class Runway {
       );
 }
 
-/// Аэропорт в списке и в поиске (§7.3).
 class AirportSummary {
-  /// `iata`, а если его нет — `icao`. Используется во всех запросах.
   final String code;
   final String? iata;
   final String? icao;
@@ -99,11 +91,8 @@ class AirportSummary {
   final double? lat;
   final double? lon;
 
-  /// Наш редакционный флаг, а не выбор пользователя.
   final bool isFeatured;
 
-  /// Приходит только в поиске по координатам (#11); в остальных ответах
-  /// ключа нет и считать его заново не нужно.
   final double? distanceKm;
 
   const AirportSummary({
@@ -142,9 +131,6 @@ class AirportSummary {
     );
   }
 
-  /// Аэропорт из карточки рейса как запись списка: `departure.airport` и
-  /// `arrival.airport` приходят короче (§7.2), но для привязки объявления и
-  /// карты этого хватает.
   factory AirportSummary.fromRef(AirportRef ref) => AirportSummary(
         code: ref.code ?? '',
         iata: ref.iata,
@@ -159,29 +145,23 @@ class AirportSummary {
 
   bool get hasPosition => lat != null && lon != null;
 
-  /// «İstanbul (IST)» — город, если он есть, иначе название аэропорта.
   String get cityOrName => city ?? name ?? code;
 }
 
-/// Полная карточка аэропорта (§7.4).
 class Airport {
   final AirportSummary summary;
   final String? continent;
 
-  /// Может быть не латиницей (у Баку это `БАК`) — только показывать.
   final String? localCode;
 
   final int? elevationM;
 
-  /// Считает сервер. Время устройства по `time_zone` не пересчитывается.
   final String? localTime;
 
   final Map<String, String> urls;
   final int? runwayCount;
   final List<Runway> runways;
 
-  /// Сколько активных объявлений Wawatair проходит через этот аэропорт.
-  /// Открыть их список нечем — показывать как число.
   final int? listingsCount;
 
   const Airport({
@@ -229,8 +209,6 @@ class Airport {
   String? get liveAtc => urls['live_atc'];
   String? get googleMaps => urls['google_maps'];
 
-  /// Единственное исключение из «своих пересчётов не делайте»: API отдаёт
-  /// только метры.
   int? get elevationFt =>
       elevationM == null ? null : (elevationM! * 3.280839895).round();
 }

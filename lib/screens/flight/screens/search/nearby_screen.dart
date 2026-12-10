@@ -16,11 +16,6 @@ import '../../ui/flight_widgets.dart';
 import '../airport/airport_card_screen.dart';
 import '../airport/airport_list_screen.dart';
 
-/// `GET /airports/nearby` — ближайшие аэропорты по координатам телефона.
-///
-/// Поиска по IP у провайдера нет (§15), поэтому без разрешения на место
-/// экрану показывать нечего: он честно говорит об этом и предлагает список
-/// аэропортов.
 class NearbyScreen extends StatefulWidget {
   const NearbyScreen({super.key, this.picker = false});
 
@@ -52,12 +47,10 @@ class _NearbyScreenState extends State<NearbyScreen> {
     final place = await FlightGeo.current();
     if (!mounted) return;
     if (!place.hasPlace) {
-      // §9.3: без геолокации — избранные из каталога, без расстояния.
       List<AirportSummary> featured = const [];
       try {
         featured = (await _repo.airports(force: force)).data ?? const [];
       } catch (_) {
-        // Подсказка, а не содержание экрана: остаётся кнопка «ещё раз».
       }
       if (!mounted) return;
       setState(() {

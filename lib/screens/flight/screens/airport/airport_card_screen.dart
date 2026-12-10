@@ -20,16 +20,6 @@ import 'airport_routes_screen.dart';
 import 'airport_runways_screen.dart';
 import 'airport_solar_screen.dart';
 
-/// `airport/card` — личность аэропорта и переходы.
-///
-/// Код может быть как IATA (3 буквы), так и ICAO (4). В ответе ровно два
-/// числа: `runway_count` и `listings_count` — поэтому подписи плиток
-/// статические. «48 uçuş», «11 dəq», «38 istiqamət» потребовали бы табло
-/// дважды, задержек, маршрутов и солнца — пять лишних запросов на экран,
-/// который человек открывает, чтобы просто перейти дальше.
-///
-/// Живой/расписание тут не показывается: этого в ответе нет, за ним — плитка
-/// «Mənbələr».
 class AirportCardScreen extends StatefulWidget {
   const AirportCardScreen({super.key, required this.code});
 
@@ -197,17 +187,12 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
     );
   }
 
-  /// `local_time` считается на сервере и приходит строкой — берём из неё часы
-  /// и минуты, а не пересчитываем зону на телефоне.
   String _localClock(String value) {
     final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(value);
     if (match == null) return value;
     return '${match.group(1)!.padLeft(2, '0')}:${match.group(2)}';
   }
 
-  /// «UTC+4» вместо «Asia/Baku»: смещение берём из `local_time`
-  /// («…T02:08:58+04:00») — его посчитал сервер. Нет смещения — показываем
-  /// имя пояса как есть.
   String? _zoneLabel(Airport airport) {
     final local = airport.localTime;
     final match = local == null
@@ -392,8 +377,6 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
     );
   }
 
-  /// Континент приходит то кодом («AS»), то английским словом («Asia») —
-  /// понимаем оба, иначе на экране оставалось «Asia».
   String _continent(String code) => switch (code.trim().toUpperCase()) {
         'AS' || 'ASIA' => ft('continent_as', 'Asiya'),
         'EU' || 'EUROPE' => ft('continent_eu', 'Avropa'),
@@ -405,15 +388,11 @@ class _AirportCardScreenState extends State<AirportCardScreen> {
         _ => code,
       };
 
-  /// Пустые ссылки из ответа выпадают целиком — отсутствие ключа нормально,
-  /// строка просто не показывается. Все четыре ведут наружу, не внутрь.
   Widget _linksCard(Airport airport) {
     final rows = <Widget>[];
     void add(IconData icon, String title, String? hint, String? url) {
       if (url == null || url.isEmpty) return;
       rows.add(FListRow(
-        // Внутри FGroupCard: без своей рамки, иначе у каждой строки
-        // появлялась вторая карточка поверх общей.
         flat: true,
         icon: icon,
         title: title,

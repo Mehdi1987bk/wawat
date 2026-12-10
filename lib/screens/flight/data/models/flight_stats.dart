@@ -1,17 +1,8 @@
-/// Ответы «как есть» (§7.5). У шести эндпоинтов тело провайдера не
-/// трансформируется, потому что это статистика, а не сущность приложения —
-/// поэтому имена полей здесь camelCase, и это не ошибка.
-///
-/// Сводных чисел в этих ответах нет: «38 направлений · 92 рейса · 21 страна»
-/// считаются в приложении по массиву.
 library;
 
 import '../flight_json.dart';
 import 'airport.dart';
 
-/// Длительность задержки у провайдера: строка `hh:mm:ss` (может быть
-/// отрицательной) либо число. Если формат незнакомый — значения нет, и экран
-/// рисует спокойный пропуск вместо выдуманного числа.
 class DelaySpan {
   final Duration value;
 
@@ -48,9 +39,6 @@ class DelaySpan {
   bool get isNegative => value.isNegative;
 }
 
-/// `GET /flights/{number}/delays` — отчёт целиком (§6.9): отдельно по вылету
-/// (`origins`) и по прилёту (`destinations`), в каждом массиве по элементу на
-/// час вылета по расписанию.
 class FlightDelayReport {
   final String? number;
   final List<FlightDelayStats> origins;
@@ -77,7 +65,6 @@ class FlightDelayReport {
       origins.every((item) => item.isEmpty) &&
       destinations.every((item) => item.isEmpty);
 
-  /// Элемент с часом рейса пользователя, иначе — с наибольшим объёмом.
   static FlightDelayStats? pick(List<FlightDelayStats> items, int? hourUtc) {
     if (items.isEmpty) return null;
     if (hourUtc != null) {
@@ -92,9 +79,6 @@ class FlightDelayReport {
   }
 }
 
-/// Статистика одного конца рейса и одного часа расписания.
-///
-/// `class` в Dart ключевое слово, поэтому поле называется [delayClass].
 class FlightDelayStats {
   final String? airportIcao;
   final int? scheduledHourUtc;
@@ -104,7 +88,6 @@ class FlightDelayStats {
   final int? numConsideredFlights;
   final String? delayClass;
 
-  /// Период наблюдения: `2026-08-07 17:25`.
   final String? fromUtc;
   final String? toUtc;
 
@@ -140,8 +123,6 @@ class FlightDelayStats {
       numConsideredFlights == null;
 }
 
-/// Один персентиль. Провайдер шлёт их то массивом объектов, то объектом с
-/// ключами — разбор принимает и то и другое.
 class DelayPercentile {
   final num percentile;
   final DelaySpan? delay;
@@ -172,18 +153,14 @@ class DelayPercentile {
 
   static num _tidy(double v) => v == v.roundToDouble() ? v.round() : v;
 
-  /// `P90`
   String get label => 'P$percentile';
 }
 
-/// Группа задержек: сколько рейсов попало в интервал. У первого интервала нет
-/// нижней границы, у последнего — верхней (§6.9).
 class DelayBracket {
   final DelaySpan? from;
   final DelaySpan? to;
   final int? numFlights;
 
-  /// Доля от 0 до 1, как прислал провайдер.
   final double? share;
 
   const DelayBracket({this.from, this.to, this.numFlights, this.share});
@@ -197,8 +174,6 @@ class DelayBracket {
           ))
       .toList(growable: false);
 
-  /// `0–15 dəq` / `120+ dəq` / `< -120 dəq` — числа берутся из ответа,
-  /// подпись собирается на экране.
   String range(String minuteSuffix) {
     final a = from?.minutes;
     final b = to?.minutes;
@@ -210,17 +185,9 @@ class DelayBracket {
   }
 }
 
-/// Одна сторона задержек аэропорта.
-///
-/// Главное правило: `delayIndex` и `medianDelay` приходят только когда
-/// `numQualifiedTotal > 0` — то есть есть рейсы с измеренным фактическим
-/// временем. Из 1728 аэропортов живого ответа число есть только у 523.
-/// Поэтому отсутствие числа — основной случай, а не краевой, и писать
-/// «задержек нет» нельзя: правда — «неизвестно».
 class DelaySide {
   final DelaySpan? medianDelay;
 
-  /// 0.0–5.0, меньше — лучше.
   final double? delayIndex;
 
   final int? numTotal;
@@ -243,17 +210,12 @@ class DelaySide {
         numCancelled: jInt(json['numCancelled']),
       );
 
-  /// Есть ли измеренное число, которое можно показать и по которому можно
-  /// сортировать.
   bool get hasMeasurement => delayIndex != null || medianDelay != null;
 }
 
-/// Снимок задержек аэропорта (§6.10). `GET /airports/{code}/delays` без окна
-/// отдаёт один такой объект, с `from` и `to` — массив с шагом 15 минут.
 class AirportDelays {
   final String? airportIcao;
 
-  /// Границы окна по часам аэропорта: `2026-11-09 20:30+03:00`.
   final String? from;
   final String? to;
 
@@ -286,8 +248,6 @@ class AirportDelays {
     );
   }
 
-  /// `data` — объект или массив, смотря по запросу. `data: null` остаётся
-  /// `null`: это «статистики нет», а не ошибка.
   static List<AirportDelays>? parseAll(Object? raw) {
     if (raw is List) {
       return jMapList(raw).map(AirportDelays.fromJson).toList(growable: false);
@@ -301,11 +261,6 @@ class AirportDelays {
       (arrivals?.hasMeasurement ?? false);
 }
 
-/// Итог по окну для одной стороны аэропорта.
-///
-/// Снимки идут с шагом 15 минут, но каждый покрывает два часа, поэтому сумма
-/// по всем посчитала бы один рейс до восьми раз. Рейсы складываются только по
-/// снимкам, окна которых не пересекаются, начиная с последнего.
 class DelayPeriodTotals {
   final int? numTotal;
   final int? numQualifiedTotal;
@@ -368,8 +323,6 @@ class DelayPeriodTotals {
   bool get hasMeasurement => peakMedian != null || peakIndex != null;
 }
 
-/// `GET /airports/{code}/routes` — направления. `data` сразу массив:
-/// обёртка `{routes: …}` снята сервером.
 class AirportRoute {
   final RouteDestination? destination;
   final double? averageDailyFlights;
@@ -443,13 +396,10 @@ class RouteOperator {
       );
 }
 
-/// `GET /airports/{code}/solar` — рассвет, закат, положение солнца.
-/// Порядок девяти точек — как ключи в ответе.
 class SolarInfo {
   final double? sunElevation;
   final double? sunAzimuth;
 
-  /// Значения провайдера: `Night`, `Day` и другие (§6.12).
   final List<String> dayTime;
 
   final Map<String, String> points;
@@ -461,7 +411,6 @@ class SolarInfo {
     this.points = const {},
   });
 
-  /// Порядок ключей на экране.
   static const order = <String>[
     'dawnAstronomical',
     'dawnNautical',
@@ -491,8 +440,6 @@ class SolarInfo {
   static double? _degrees(Object? raw) =>
       raw is Map ? jDouble(raw['deg']) : jDouble(raw);
 
-  /// «Ночь» и «день» — из `dayTime`. У остальных значений провайдера (сумерки)
-  /// решает высота солнца.
   bool? get isNight {
     final values = dayTime.map((value) => value.toLowerCase()).toList();
     if (values.contains('night')) return true;
@@ -504,8 +451,6 @@ class SolarInfo {
   String? get sunset => points['sunset'];
 }
 
-/// `GET /airports/{code}/feeds` — какие потоки живы у этого аэропорта.
-/// Объяснение «почему тут нет живых данных» всегда отсюда.
 class AirportFeeds {
   final FeedInfo schedules;
   final FeedInfo live;
@@ -547,7 +492,6 @@ class FeedInfo {
       );
 }
 
-/// `GET /airports/{from}/distance/{to}` — расстояние и примерное время полёта.
 class AirportDistance {
   final AirportRef? from;
   final AirportRef? to;
@@ -556,8 +500,6 @@ class AirportDistance {
   final double? mile;
   final double? nm;
 
-  /// Примерное время полёта, не время расписания. Не преобразуется — значение
-  /// проходит как есть.
   final String? approxFlightTime;
 
   const AirportDistance({
@@ -600,8 +542,6 @@ class AirportDistance {
   }
 }
 
-/// Элемент глобальной карты задержек. Ключ — `airportIcao` (EGLL, OMDB),
-/// не IATA.
 class GlobalDelayItem {
   final String? airportIcao;
   final DelaySide? departures;
@@ -619,7 +559,6 @@ class GlobalDelayItem {
     );
   }
 
-  /// Худший из двух концов — по нему строится сортировка и цвет.
   double? get worstIndex {
     final a = departures?.delayIndex;
     final b = arrivals?.delayIndex;

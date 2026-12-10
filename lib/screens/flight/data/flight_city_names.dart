@@ -6,20 +6,10 @@ import 'flight_json.dart';
 import 'models/airport.dart';
 import 'flight_repository.dart';
 
-/// Названия городов по коду аэропорта.
-///
-/// В ответе табло города нет — только `arrival_code` / `departure_code`
-/// (§9.8), а строка должна читаться как «İstanbul (IST)». Делать запрос на
-/// каждую строку нельзя: бюджет `throttle:flightdata` — 3 запроса в секунду,
-/// а на табло их двадцать. Поэтому один раз за сеанс берётся наш каталог
-/// лиманов и дальше код раскрывается по памяти; чего в каталоге нет,
-/// показывается кодом — выдумывать город неоткуда.
 abstract final class FlightCityNames {
   static Map<String, String> _cities = const {};
   static bool _loaded = false;
 
-  /// Каталог берётся по максимуму, который принимает сервер (`limit` до 50,
-  /// §5.2). Если запрос не прошёл, остаётся список по умолчанию.
   static Future<void> load() async {
     if (_loaded) return;
     _loaded = true;
@@ -46,18 +36,15 @@ abstract final class FlightCityNames {
     _cities = map;
   }
 
-  /// Город, если он известен; иначе `null`.
   static String? city(String? code) =>
       code == null ? null : _cities[code.toUpperCase()];
 
-  /// «İstanbul (IST)» — или просто «IST», когда города нет.
   static String label(String? code) {
     if (code == null || code.isEmpty) return '—';
     final name = city(code);
     return name == null ? code : '$name ($code)';
   }
 
-  /// Пополняется теми аэропортами, которые экраны и так загрузили.
   static void remember(Iterable<AirportSummary> airports) {
     if (airports.isEmpty) return;
     final map = Map<String, String>.of(_cities);
@@ -72,9 +59,6 @@ abstract final class FlightCityNames {
   }
 }
 
-/// Карточки аэропортов на телефоне. Экрану задержек по миру название даёт
-/// только #11, по запросу на строку (§9.2), поэтому однажды найденное хранится
-/// долго: город и координаты аэропорта не меняются.
 abstract final class FlightAirportDiskCache {
   static const _key = 'flight_airport_summaries_v1';
   static const _ttl = Duration(days: 30);
@@ -90,7 +74,6 @@ abstract final class FlightAirportDiskCache {
       final raw = prefs.getString(_key);
       if (raw != null) rows = jMap(jsonDecode(raw)) ?? rows;
     } catch (_) {
-      // Испорченный кэш — просто пустой кэш.
     }
     return _rows = rows;
   }
@@ -129,7 +112,6 @@ abstract final class FlightAirportDiskCache {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key, jsonEncode(rows));
     } catch (_) {
-      // Не сохранилось — в следующий раз спросим сервер.
     }
   }
 }

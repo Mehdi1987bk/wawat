@@ -7,11 +7,6 @@ import '../../flight_text.dart';
 import '../../ui/flight_states.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `watch/signin` — зачем нужен вход.
-///
-/// Экран только объясняет и открывает общий вход приложения: своих полей
-/// логина у модуля нет. Смотреть рейсы и аэропорты можно гостем — к аккаунту
-/// привязано ровно одно: слежение.
 class WatchSignInScreen extends StatelessWidget {
   const WatchSignInScreen({super.key, this.onSignedIn});
 
@@ -58,11 +53,6 @@ class WatchSignInScreen extends StatelessWidget {
   }
 }
 
-/// «İzləmə nə verir» — что приходит, когда рейс на слежении.
-///
-/// Показывается гостю и здесь, и в разделе «İzləmə»: там раньше стоял
-/// общий блок «войдите», который повторял синий заголовок слово в слово
-/// и оставлял пустой половину экрана.
 class WatchBenefitsCard extends StatelessWidget {
   const WatchBenefitsCard({super.key});
 

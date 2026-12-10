@@ -11,8 +11,6 @@ import '../esim_nav.dart';
 import '../esim_text.dart';
 import '../ui/esim_widgets.dart';
 
-/// Экран 8 (лист) — «этот телефон может не поддерживать eSIM». Никогда не
-/// блокирует покупку: кнопка «Yenə də davam et» ведёт дальше.
 Future<void> showEsimDeviceSheet(
   BuildContext context, {
   required VoidCallback onContinue,
@@ -91,7 +89,6 @@ Future<void> showEsimDeviceSheet(
   );
 }
 
-/// Экран списка поддерживаемых устройств — `GET /esim/devices`.
 class EsimDevicesScreen extends StatefulWidget {
   const EsimDevicesScreen({super.key});
 

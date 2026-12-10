@@ -413,8 +413,6 @@ class _DealDetailScreenState
             footer: buttons,
           );
         }
-        // Правило верификации: другая сторона не верифицирована — у
-        // отвечающего только «Отклонить», у отправителя — ожидание.
         final hint = shipment.awaitingCounterpartyVerification &&
                 shipment.status == 'proposal_pending'
             ? CounterpartyVerificationHint(

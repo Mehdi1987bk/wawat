@@ -21,16 +21,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import '../flight/flight_card_screen.dart';
 
-/// `link/listing` — объявление, к которому привязан рейс.
-///
-/// Экран показывает то, что про рейс и объявление известно на самом деле:
-/// живую карточку рейса, поля объявления и историю уведомлений по этому
-/// рейсу (§11 — цель у всех девяти типов одинаковая, поэтому лента
-/// фильтруется по `target`).
-///
-/// Строки «Alıcı» в прототипе здесь нет: у объявления покупателя не бывает —
-/// он появляется в сделке. Вместо выдуманного имени стоит кнопка, которая
-/// открывает объявление целиком, где сделки и переписка уже есть.
 class LinkListingScreen extends StatefulWidget {
   const LinkListingScreen({super.key, required this.listing});
 
@@ -58,8 +48,6 @@ class _LinkListingScreenState extends State<LinkListingScreen> {
     _load();
   }
 
-  /// Тройка рейса собирается из объявления и локальной связки: кода аэропорта
-  /// вылета объявление не отдаёт (§15, пробел 1), он лежит рядом.
   Future<FlightKey?> _resolveKey() async {
     await _store.load();
     final link = _store.forListing(widget.listing.id);
@@ -324,7 +312,6 @@ class _LinkListingScreenState extends State<LinkListingScreen> {
   }
 }
 
-/// Карточка рейса на фирменном синем — та же геометрия, что в прототипе.
 class _FlightCard extends StatelessWidget {
   const _FlightCard({
     required this.detail,
@@ -457,9 +444,6 @@ class _FlightCard extends StatelessWidget {
     );
   }
 
-  /// «51 dəqiqə sonra enir · yeni saat 11:05» — считается из того времени,
-  /// которое сервер назвал самым достоверным, и подписывается, если оно
-  /// отличается от расписания.
   String? _tail() {
     final arrival = detail.arrival;
     final best = arrival.best?.utc;

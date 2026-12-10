@@ -17,20 +17,6 @@ import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 import '../airport/airport_delays_screen.dart';
 
-/// `map/globaldelay` — где в мире сейчас задержки.
-///
-/// Главное правило этого экрана (§9.2): `delayIndex` и `medianDelay` приходят
-/// только там, где есть рейсы с измеренным фактическим временем. В живом
-/// ответе цифра есть у 523 аэропортов из 1728 — то есть её отсутствие это
-/// основной случай, а не край. Поэтому список делится на два: измеренные
-/// сортируются и красятся, остальные стоят отдельно и нейтрально, с числом
-/// рейсов. Писать «задержек нет» нельзя — правда звучит «не измерено».
-///
-/// Ключ ответа — `airportIcao` (EGLL, OMDB), а не IATA. Код переводится нашим
-/// каталогом: сначала одним общим списком аэропортов, и только для показанных
-/// строк, которых в нём не оказалось, уходит точечный `/airports/{kod}`.
-/// Отличие от прототипа (§16) здесь одно: у строки нет «севiddə» выдуманных
-/// причин задержки — в ответе их нет.
 class GlobalDelayScreen extends StatefulWidget {
   const GlobalDelayScreen({super.key});
 
@@ -41,8 +27,6 @@ class GlobalDelayScreen extends StatefulWidget {
 class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
   final _repo = FlightRepository.instance;
 
-  /// Сколько строк показываем и сколько кодов разрешено доспросить. Экран
-  /// не должен съедать минутный бюджет раздела (§4.4).
   static const _maxRows = 10;
   static const _maxLookups = 10;
 
@@ -52,9 +36,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
   bool _loading = true;
   String? _stale;
 
-  /// Названия и координаты ещё доспрашиваются. Пока так, у строки без
-  /// названия стоит заглушка, а не код ICAO дважды («KACK — KACK»), и карта
-  /// ждёт: иначе через пару секунд она перескакивала на весь мир.
   bool _namesPending = true;
 
   @override
@@ -88,8 +69,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     }
   }
 
-  /// Имена и координаты для показанных строк. Сначала общий каталог — он всё
-  /// равно загружается для названий городов, — потом точечные запросы.
   Future<void> _resolveNames() async {
     try {
       final catalog = (await _repo.airports(limit: 50)).data ?? const [];
@@ -102,7 +81,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
         }
       }
     } catch (_) {
-      // Каталог не пришёл — строки останутся с кодом ICAO, экран работает.
     }
     if (mounted) setState(() {});
 
@@ -129,15 +107,12 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
         if (!mounted) return;
         setState(() {});
       } catch (_) {
-        // Нет такого кода в каталоге — строка останется с ICAO.
       }
     }
     if (mounted) setState(() => _namesPending = false);
   }
 
-  // ─────────────────────────── Разбор ответа ───────────────────────────
 
-  /// Измеренные — только у них есть цифра, по ней и сортировка (§9.2).
   List<GlobalDelayItem> _measured() {
     final out = _items.where((item) => item.worstMedian != null).toList();
     out.sort((a, b) =>
@@ -151,8 +126,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
   int _minutesOf(GlobalDelayItem item) =>
       item.worstMedian?.value.inMinutes ?? 0;
 
-  /// §9.2: «ciddi / orta» — по `delayIndex` (0–5, чем меньше, тем лучше).
-  /// Готового деления API не отдаёт. Минуты — только если индекса нет.
   int _level(GlobalDelayItem item) {
     final index = item.worstIndex;
     if (index != null) return index >= 3 ? 2 : (index >= 1.5 ? 1 : 0);
@@ -189,7 +162,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     return item.airportIcao ?? '—';
   }
 
-  // ───────────────────────────── Экран ─────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -206,8 +178,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                // Пока грузится — бледный прямоугольник: прочерк размером
-                // 38 пт выглядел белой полосой.
                 if (_loading)
                   Container(
                     width: 44,
@@ -261,8 +231,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     );
   }
 
-  /// «21 oktyabr 22:34 UTC · dünya üzrə» — время ответа, а не телефона:
-  /// экран про весь мир, местного времени у него нет.
   String _momentLine(int measured) {
     final world = ft('gdelay_world', 'dünya üzrə');
     if (_loading) return world;
@@ -338,7 +306,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     ];
   }
 
-  // ───────────────────────────── Карта ─────────────────────────────
 
   List<FMapHeat> _heat(List<GlobalDelayItem> rows) {
     final out = <FMapHeat>[];
@@ -382,7 +349,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
         ),
       );
 
-  // ───────────────────────────── Строки ─────────────────────────────
 
   Widget _row(
     GlobalDelayItem item, {
@@ -474,9 +440,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     );
   }
 
-  /// Остальные аэропорты из ответа — одной строкой. Раньше здесь была
-  /// карточка из шести случайных портов с пометкой «ölçülməyib» и сноска под
-  /// ней, которая объясняла то же самое второй раз.
   Widget _unmeasuredLine(int count) {
     final d = fDark(context);
     return Padding(
@@ -520,7 +483,6 @@ class _GlobalDelayScreenState extends State<GlobalDelayScreen> {
     );
   }
 
-  /// «2 gediş · 9 gəliş» — то немногое, что известно и про неизмеренные.
   String _flightsLine(GlobalDelayItem item) {
     final parts = <String>[];
     final departures = item.departures?.numTotal;

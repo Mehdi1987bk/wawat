@@ -10,12 +10,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// `flight/delays` — статистика задержек номера.
-///
-/// `GET /flights/{number}/delays` (§6.9) — отдельно по вылету и по прилёту:
-/// медиана, персентили, группы, число учтённых рейсов и период наблюдения.
-/// В каждом массиве по элементу на час расписания: берётся час этого рейса,
-/// иначе — элемент с наибольшим числом рейсов.
 class FlightDelaysScreen extends StatefulWidget {
   const FlightDelaysScreen({
     super.key,
@@ -28,7 +22,6 @@ class FlightDelaysScreen extends StatefulWidget {
   final String number;
   final String displayNumber;
 
-  /// Час вылета и прилёта этого рейса по расписанию, UTC.
   final int? departureHourUtc;
   final int? arrivalHourUtc;
 
@@ -61,7 +54,6 @@ class _FlightDelaysScreenState extends State<FlightDelaysScreen> {
       if (!mounted) return;
       setState(() {
         _report = result.data;
-        // Открываем ту сторону, по которой есть что показать.
         _side = _statsFor(0) == null && _statsFor(1) != null ? 1 : 0;
         _stale = fStaleLineText(result.meta);
         _loading = false;
@@ -222,8 +214,6 @@ class _FlightDelaysScreenState extends State<FlightDelaysScreen> {
     ];
   }
 
-  /// Провайдер присылает персентили через каждые пять пунктов; на экране
-  /// только те, что объясняет подпись ниже.
   static const _shownPercentiles = <num>[50, 75, 90, 95];
 
   Widget _percentiles(BuildContext context, FlightDelayStats stats) {

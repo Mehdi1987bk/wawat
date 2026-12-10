@@ -7,9 +7,6 @@ import '../../data/cache/cache_manager.dart';
 import '../../main.dart' show sl, baseUrl;
 import 'data/esim_models.dart';
 
-/// Ошибка eSIM по единому конверту (§2 гайда): `{ message, code, errors?,
-/// retry_after? }`. `message` уже переведён сервером — его можно показывать как
-/// есть; решения принимаются по `code` и HTTP-статусу.
 class EsimApiError implements Exception {
   EsimApiError({
     required this.status,
@@ -24,7 +21,6 @@ class EsimApiError implements Exception {
   final String message;
   final int? retryAfter;
 
-  /// Нет связи/таймаут: по правилу приложения это предупреждение, не ошибка.
   final bool network;
 
   bool get isFeatureDisabled => code == 'FEATURE_DISABLED';
@@ -43,15 +39,11 @@ class EsimApiError implements Exception {
   String toString() => 'EsimApiError($status, $code): $message';
 }
 
-/// Клиент eSIM поверх общего `Dio` (Bearer-токен и `Accept-Language`
-/// подставляет перехватчик приложения). Для POST — заголовок
-/// `Idempotency-Key` (§2): один ключ на одно нажатие, тот же при повторе.
 class EsimApi {
   EsimApi([Dio? dio]) : _dio = dio ?? sl.get<Dio>();
 
   final Dio _dio;
 
-  // ─── публичные эндпоинты ───
 
   Future<EsimConfig> config() async =>
       EsimConfig.fromJson(await _getData('/esim/config'));
@@ -86,7 +78,6 @@ class EsimApi {
   Future<EsimTermsPage> termsPage(String slug) async =>
       EsimTermsPage.fromJson(await _getData('/pages/$slug'));
 
-  // ─── заказ и оплата ───
 
   Future<EsimQuote> quote({
     required String packageId,
@@ -132,7 +123,6 @@ class EsimApi {
   Future<EsimOrder> order(String id) async =>
       EsimOrder.fromJson(_dataMap(await _get('/esim/orders/$id')));
 
-  // ─── мои eSIM ───
 
   Future<({List<Esim> items, EsimCounts counts})> myEsims({
     String? status,
@@ -172,7 +162,6 @@ class EsimApi {
     return EsimOrder.fromJson(_dataMap(data));
   }
 
-  // ─── низкий уровень ───
 
   Future<Response<dynamic>> _getRaw(
     String path, {
@@ -273,20 +262,17 @@ class EsimApi {
   }
 }
 
-/// UUID v4 для `Idempotency-Key` — без лишних зависимостей.
 String newIdempotencyKey() {
   final r = Random.secure();
   final b = List<int>.generate(16, (_) => r.nextInt(256));
-  b[6] = (b[6] & 0x0f) | 0x40; // версия 4
-  b[8] = (b[8] & 0x3f) | 0x80; // вариант
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
   String h(int i) => b[i].toRadixString(16).padLeft(2, '0');
   final s = b.asMap().keys.map(h).join();
   return '${s.substring(0, 8)}-${s.substring(8, 12)}-${s.substring(12, 16)}'
       '-${s.substring(16, 20)}-${s.substring(20)}';
 }
 
-/// Кэш `/esim/config` на сессию (§8): читается при старте модуля и живёт до
-/// перезапуска. Определяет, открыт ли магазин и параметры (курс, пределы дней).
 class EsimConfigStore {
   EsimConfigStore._();
   static final EsimConfigStore instance = EsimConfigStore._();
@@ -305,6 +291,5 @@ class EsimConfigStore {
   void clear() => _config = null;
 }
 
-/// Залогинен ли пользователь — «Мои eSIM» и заказы требуют токен.
 Future<bool> esimSignedIn() async =>
     (await sl.get<CacheManager>().getAccessToken()) != null;

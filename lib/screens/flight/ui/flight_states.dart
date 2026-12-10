@@ -9,7 +9,6 @@ import '../flight_text.dart';
 import 'flight_tokens.dart';
 import 'flight_widgets.dart';
 
-/// Заголовок на небе: крупная строка и пояснение под ней.
 class FHeroIntro extends StatelessWidget {
   const FHeroIntro({super.key, required this.title, this.message});
 
@@ -18,8 +17,6 @@ class FHeroIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Своих отступов нет: каждый экран сам ставит шапку в Padding(16, …),
-    // иначе заголовок уезжал правее стрелки «назад» и карточек.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -50,8 +47,6 @@ class FHeroIntro extends StatelessWidget {
   }
 }
 
-/// Общий вид состояния: круглая иконка, строка, объяснение, кнопки.
-/// Из него собраны все пустые и ошибочные экраны раздела.
 class FStateBlock extends StatelessWidget {
   const FStateBlock({
     super.key,
@@ -130,11 +125,6 @@ class FStateBlock extends StatelessWidget {
   }
 }
 
-/// §4.3 — `data: null` + `meta.unavailable_reason`.
-///
-/// Это **не** ошибка: такого вида данных у этого аэропорта или рейса нет в
-/// принципе. Экран спокойный, своей фразой; английский текст провайдера
-/// пользователю не показывается — он только в журнале.
 class FCalmEmpty extends StatelessWidget {
   const FCalmEmpty({
     super.key,
@@ -148,7 +138,6 @@ class FCalmEmpty extends StatelessWidget {
   final String? message;
   final IconData icon;
 
-  /// «Какой источник не работает?» → `GET /airports/{code}/feeds`.
   final VoidCallback? onFeeds;
 
   @override
@@ -169,7 +158,6 @@ class FCalmEmpty extends StatelessWidget {
   }
 }
 
-/// `200` + `data: []` — ничего не найдено. Тоже не ошибка.
 class FEmptyResult extends StatelessWidget {
   const FEmptyResult({
     super.key,
@@ -193,8 +181,6 @@ class FEmptyResult extends StatelessWidget {
       );
 }
 
-/// `503 FLIGHT_DATA_UNAVAILABLE` — единственная настоящая ошибка данных.
-/// Кэша в этом случае нет, поэтому «продолжить с кэшем» не предлагается.
 class FServiceDown extends StatelessWidget {
   const FServiceDown({
     super.key,
@@ -242,10 +228,6 @@ class FServiceDown extends StatelessWidget {
   }
 }
 
-/// `429 RATE_LIMITED` — отсчёт из `retry_after`; кнопка заблокирована до нуля.
-///
-/// Кнопка «продолжить с прошлым ответом» появляется только если приложение
-/// само его держит: в самом 429 ни данных, ни кэша нет.
 class FThrottled extends StatefulWidget {
   const FThrottled({
     super.key,
@@ -340,7 +322,6 @@ class _FThrottledState extends State<FThrottled> {
   }
 }
 
-/// `401 UNAUTHENTICATED` — приходит только на эндпоинтах слежения.
 class FSignInRequired extends StatelessWidget {
   const FSignInRequired({
     super.key,
@@ -373,7 +354,6 @@ class FSignInRequired extends StatelessWidget {
       );
 }
 
-/// `404 NOT_FOUND` — мягкая ошибка: проверить номер и дату.
 class FNotFound extends StatelessWidget {
   const FNotFound({
     super.key,
@@ -395,8 +375,6 @@ class FNotFound extends StatelessWidget {
       );
 }
 
-/// Нет связи или таймаут. По правилу приложения это предупреждение, а не
-/// ошибка: источник тут не при чём.
 class FNoConnection extends StatelessWidget {
   const FNoConnection({super.key, this.onRetry, this.message});
 
@@ -421,8 +399,6 @@ class FNoConnection extends StatelessWidget {
       );
 }
 
-/// Разводит [FlightError] по экранам §12 — одной строкой на каждом экране,
-/// чтобы ни один не придумал свою трактовку.
 class FErrorView extends StatelessWidget {
   const FErrorView({
     super.key,
@@ -476,7 +452,6 @@ class FErrorView extends StatelessWidget {
     if (error.isServiceDown) {
       return FServiceDown(onRetry: onRetry, onFeeds: onFeeds);
     }
-    // Остальное — сообщение сервера как есть, без своей выдумки.
     return FStateBlock(
       icon: PhosphorIconsFill.warningCircle,
       tone: FTone.bad,
@@ -494,7 +469,6 @@ class FErrorView extends StatelessWidget {
   }
 }
 
-/// Скелет списка — пока идёт первый запрос.
 class FListSkeleton extends StatelessWidget {
   const FListSkeleton({super.key, this.rows = 4});
 
@@ -538,7 +512,6 @@ class FListSkeleton extends StatelessWidget {
   }
 }
 
-/// Скелет карточки.
 class FCardSkeleton extends StatelessWidget {
   const FCardSkeleton({super.key, this.rows = 4});
 

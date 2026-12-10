@@ -37,24 +37,6 @@ import 'flight_passport_screen.dart';
 import 'flight_plan_screen.dart';
 import 'flight_statuses_screen.dart';
 
-/// Карточка рейса — один экран на все состояния.
-///
-/// В прототипе это шесть отдельных экранов (`flight/live`, `no-position`,
-/// `boarding`, `delayed`, `canceled`, `diverted`), но данные у них одни и те
-/// же: `GET /flights/{number}/{date}/detail?departure_code=…`. Поэтому здесь
-/// один экран, который ветвится по `status` — иначе шесть копий расходились
-/// бы при первой же правке.
-///
-/// Что показывается, решают поля ответа, а не статус:
-/// * телеметрия — только когда `location != null` (§9); на бакинских
-///   маршрутах координат нет, и тогда вместо живой карточки идёт «Mövqe
-///   yoxdur»: метка на карте ставится по `progress_percent`;
-/// * «Uçuş planı» — только когда пришёл `flight_plan.route`;
-/// * у `/detail` нет `meta`, поэтому полоска «данные на …» берёт время из
-///   `refreshed_at` (иначе `source_updated_at`).
-///
-/// Рейс не опрашивается по таймеру: сервер сам обновляет подписанные рейсы и
-/// присылает push (§4.4).
 class FlightCardScreen extends StatefulWidget {
   const FlightCardScreen({super.key, required this.flightKey});
 
@@ -76,8 +58,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
   bool _saved = false;
   List<FlightLink> _linked = const [];
 
-  /// Ближайшая дата этого номера после отменённой. В ответе её нет —
-  /// отдельный запрос `/dates` (§9, `flight/canceled`).
   String? _nextDate;
 
   @override
@@ -100,7 +80,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
       setState(() {
         _detail = response.data;
         _saved = _local.isSavedFlight(widget.flightKey);
-        // Пустой список заодно прячет все блоки про привязанное объявление.
         _linked = kFlightListingLinkEnabled
             ? _links.forFlight(widget.flightKey)
             : const [];
@@ -111,7 +90,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        // Неудачное обновление не стирает уже показанный рейс (§3, 429).
         if (_detail == null || !FlightRepository.isPullRefresh) {
           _error = FlightError.from(e);
         }
@@ -120,8 +98,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     }
   }
 
-  /// §3: сам обновляется только рейс в воздухе и только без подписки —
-  /// о подписанном сервер пришлёт push.
   Future<void> _autoRefreshTick() async {
     final detail = _detail;
     if (_loading || _error != null || detail == null) return;
@@ -159,7 +135,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
       if (!mounted || dates.isEmpty) return;
       setState(() => _nextDate = dates.first);
     } catch (_) {
-      // Дата следующего рейса — приятное дополнение, а не содержание экрана.
     }
   }
 
@@ -209,7 +184,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     }
 
     if (detail == null) {
-      // §4.3: `data: null` — такого рейса у провайдера нет. Это не сбой.
       return FlightScaffold(
         onRefresh: _load,
         title: title,
@@ -258,7 +232,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     );
   }
 
-  // ─────────────────────────────── Небо ───────────────────────────────
 
   Widget _hero(FlightDetail detail) {
     final summary = detail.summary;
@@ -351,8 +324,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     );
   }
 
-  /// Под полосой: слева доля пути, справа остаток. Когда координат нет,
-  /// честно сказано, что доля посчитана по расписанию (§9).
   Widget _progressLine(FlightDetail detail, int progress) {
     final live = detail.hasPosition;
     final left = _minutesLeft(detail);
@@ -396,7 +367,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     );
   }
 
-  // ─────────────────────────────── Тело ───────────────────────────────
 
   List<Widget> _body(FlightDetail detail) {
     final status = detail.status;
@@ -409,7 +379,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     return _airborneBody(detail);
   }
 
-  /// Живой рейс и «позиции нет» — одно тело: карта, факты, телеметрия.
   List<Widget> _airborneBody(FlightDetail detail) {
     final location = detail.location;
     final now = DateTime.now().toUtc();
@@ -444,8 +413,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     ];
   }
 
-  /// До вылета: миник, регистрация, закрытый выход. Обратного отсчёта в
-  /// ответе нет — он считается от `revised` (иначе `scheduled`).
   List<Widget> _beforeDepartureBody(FlightDetail detail) {
     final departure = detail.departure;
     final visual = fStatusVisual(detail.status);
@@ -521,7 +488,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
             : ft('card_delayed_title', 'Uçuş {n} dəqiqə gecikir', {
                 'n': '${delay.abs()}',
               }),
-        // Причина задержки в ответе не приходит — выдуманного текста здесь нет.
         message: parts.isEmpty ? null : parts.join(' '),
       ),
       FCard(
@@ -580,7 +546,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
         icon: visual.icon,
         tone: FTone.bad,
         title: detail.statusLabel ?? visual.label,
-        // Время отмены в ответе не приходит, причина тоже.
         message: detail.status == FlightStatus.canceledUncertain
             ? ft(
                 'card_canceled_uncertain_message',
@@ -661,16 +626,11 @@ class _FlightCardScreenState extends State<FlightCardScreen>
         icon: visual.icon,
         tone: FTone.bad,
         title: detail.statusLabel ?? visual.label,
-        // Причину смены курса источник не даёт (§9) — пишем только факт.
-        // «Endi» — только когда посадку подтвердил живой поток (§4.6).
         message: _divertedMessage(detail, city, code),
       ),
       FCard(
         child: Column(
           children: [
-            // «Запланированный аэропорт» в ответе не остаётся: после смены
-            // курса `arrival` — это уже фактический аэропорт (§9). Поэтому
-            // строки «Planlanan təyinat» здесь нет.
             FRow(
               ft('card_landed_airport', 'Faktiki enmə'),
               value: city == null ? code : '$code — $city',
@@ -702,7 +662,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     ];
   }
 
-  // ───────────────────────────── Карточки ─────────────────────────────
 
   Widget _factsCard(FlightDetail detail) {
     final summary = detail.summary;
@@ -792,8 +751,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     );
   }
 
-  /// Когда координат нет: доля пути, два времени и подтверждение посадки, а
-  /// рядом — откуда взялись данные по каждой стороне (`quality[]`).
   List<Widget> _estimatedCards(FlightDetail detail) {
     final progress = detail.progressPercent;
     final departure = detail.departure;
@@ -880,9 +837,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     ];
   }
 
-  /// Привязанное объявление. Текст говорит только то, что известно: сколько
-  /// объявлений привязано на этом телефоне. Про то, что покупателю ушло
-  /// уведомление, здесь не написано — это знает сервер, не приложение.
   Widget _linkedCard(FlightDetail detail) {
     final link = _linked.first;
     return FBrandNoteCard(
@@ -900,7 +854,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     );
   }
 
-  /// Самолёт и полётный план. План приходит редко: нет `route` — нет строки.
   Widget _linksCard(FlightDetail detail) {
     final reg = detail.aircraft?.reg;
     final plan = detail.flightPlan;
@@ -911,8 +864,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
           icon: PhosphorIconsRegular.airplane,
           title: reg,
           subtitle: ft('card_aircraft_card', 'Təyyarə kartına keç'),
-          // Код авиакомпании есть только здесь: в ответе по борту приходит
-          // имя компании, но не код, а парк просят именно по коду.
           onTap: () => FlightNav.push(
             context,
             AircraftPassportScreen(
@@ -943,7 +894,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     return FGroupCard(children: rows);
   }
 
-  /// «Bu uçuş haqqında» — пять строк в самом низу, как в прототипе.
   Widget _about(FlightDetail detail) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
@@ -1016,8 +966,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     );
   }
 
-  /// Карта рисуется только когда известны координаты обоих концов: иначе
-  /// дугу строить не из чего.
   List<Widget>? _map(FlightDetail detail) {
     final from = detail.departure.airport;
     final to = detail.arrival.airport;
@@ -1034,7 +982,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     final plane = live
         ? LatLng(location.lat!, location.lon!)
         : (done.isEmpty ? null : done.last);
-    // Как на радаре: с живой позицией линия — настоящий `track[]`.
     final flown = live && detail.track.length > 1
         ? [
             for (final p in detail.track)
@@ -1089,8 +1036,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
             child: FMapChip(
               label: ft('card_map_full', 'Tam ekran'),
               icon: PhosphorIconsBold.arrowsOut,
-              // На радаре этот рейс сразу в центре — иначе человек ищет
-              // свою метку среди остальных подписок.
               onTap: () => FlightNav.push(
                 context,
                 MapRadarScreen(focus: detail.summary.key),
@@ -1102,7 +1047,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     ];
   }
 
-  // ───────────────────────────── Значения ─────────────────────────────
 
   String _code(FlightEndpoint endpoint, String? fallback) =>
       endpoint.airport?.code ?? fallback ?? '—';
@@ -1117,12 +1061,8 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  /// Самое достоверное время конца рейса: полоса → уточнение → прогноз →
-  /// расписание (§7.2). Строка местного времени показывается как есть.
   String? _best(FlightEndpoint endpoint) => endpoint.best?.local?.clock;
 
-  /// Подтверждение посадки (§4.6): «endi» — только при `arrival_confirmed`.
-  /// Прошедшее время без подтверждения — не посадка и не задержка.
   String _arrivalLine(FlightDetail detail) {
     final at = _best(detail.arrival);
     if (detail.summary.arrivalConfirmed) {
@@ -1140,7 +1080,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
           });
   }
 
-  /// То же правило для вылета с `departure_confirmed`.
   String _departureLine(FlightDetail detail) {
     final at = _best(detail.departure);
     if (detail.summary.departureConfirmed) {
@@ -1183,14 +1122,12 @@ class _FlightCardScreenState extends State<FlightCardScreen>
           );
   }
 
-  /// `canceled_uncertain` — «вероятно отменён», а не свершившийся факт.
   String _canceledShort(FlightDetail detail) =>
       detail.status == FlightStatus.canceledUncertain
           ? (detail.statusLabel ??
               ft('status_canceled_uncertain', 'Ləğv ehtimalı'))
           : ft('card_canceled_short', 'Ləğv edildi');
 
-  /// Прежнее время — только когда показано не расписание и время другое.
   String? _was(FlightEndpoint endpoint) {
     final kind = endpoint.bestKind;
     if (kind == null || kind == FlightTimeKind.scheduled) return null;
@@ -1221,7 +1158,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  /// `09:15 → 09:52` или `09:15 → dəqiqləşmə yoxdur`.
   String _timePair(FlightEndpoint endpoint) {
     final scheduled = endpoint.scheduled?.local?.clock ?? '—';
     final exact = endpoint.runwayTime?.local?.clock ??
@@ -1236,7 +1172,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     return '$sign${fpm.abs()} ${ft('unit_fpm', 'ft/dəq')}';
   }
 
-  /// `quality[]` своя у каждой стороны — общей плашки на рейс не бывает (§9).
   String _qualityLabel(List<String> quality) {
     if (quality.contains(FlightQuality.live)) {
       return ft('quality_live', 'Canlı');
@@ -1256,7 +1191,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     return FTone.mute;
   }
 
-  /// У `/detail` нет `meta`, поэтому время данных — `refreshed_at`.
   String? _staleLine(FlightDetail detail) {
     final at = detail.dataTimestamp;
     if (at == null) return null;
@@ -1280,10 +1214,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     return expected.difference(DateTime.now().toUtc()).inMinutes;
   }
 
-  /// Объявление можно создать только на будущий вылет: сервер проверяет
-  /// `flight_date` как `after_or_equal:today`, а время — правилом
-  /// `DepartureNotPassed`. Поэтому у улетевшего рейса этой кнопки нет, хотя
-  /// в прототипе она нарисована и на живом рейсе.
   bool _canAttachListing(FlightDetail detail) {
     if (!kFlightListingLinkEnabled) return false;
     if (detail.summary.isCanceled) return false;
@@ -1320,7 +1250,6 @@ class _FlightCardScreenState extends State<FlightCardScreen>
     return null;
   }
 
-  // ─────────────────────────────── Действия ───────────────────────────
 
   Future<void> _toggleSaved(FlightDetail detail) async {
     final from = _code(detail.departure, detail.summary.departureCode);

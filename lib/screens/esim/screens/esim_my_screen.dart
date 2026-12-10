@@ -16,7 +16,6 @@ import 'esim_detail_screen.dart';
 import 'esim_home_screen.dart';
 import 'esim_topup_screen.dart';
 
-/// Экран 14 / 18 — «Мои eSIM» по вкладкам + пустые состояния.
 class EsimMyScreen extends StatefulWidget {
   const EsimMyScreen({super.key});
 
@@ -253,7 +252,6 @@ class _EsimMyScreenState extends State<EsimMyScreen> {
   }
 
   List<Widget> _cardExtras(bool d, Esim e) {
-    // Остаток + бар для активных; кнопки для отдельных статусов.
     if (e.status == 'active' || e.status == 'depleted') {
       final daily = e.plan.isDaily && e.daily != null;
       final label = daily

@@ -5,27 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/flight.dart';
 
-/// Привязка объявления к рейсу в этой поставке выключена: по заданию от
-/// 09.11.2026 (§0, §9.9) она придёт отдельным дополнением. Экраны `link/*`
-/// остаются в коде, но ни одна кнопка на них не ведёт, а `listing_id` на
-/// сервер не уходит. Когда дополнение придёт — поставить `true`.
 const bool kFlightListingLinkEnabled = false;
 
-/// Связки «объявление ↔ рейс» на самом телефоне.
-///
-/// Почему не на сервере. В объявлении бэкенд хранит только `flight_number`,
-/// `flight_date` и `flight_time` — их приложение и пишет. Кода аэропорта
-/// вылета у объявления нет: столбцы `flight_departure_code` и `flight_id` в
-/// таблице есть, но `POST/PATCH /listings` их не принимает и ресурс их не
-/// отдаёт (§15, пробел 1). А тройка без кода вылета неполная — один номер в
-/// один день может выполнять несколько плеч.
-///
-/// Подписка тоже не вытягивает связку: `POST /watch` ждёт `listing_id`
-/// внутренним числом, а приложение видит только ULID (§15, пробел 2).
-///
-/// Поэтому код вылета и ULID объявления хранятся здесь, рядом. Как только
-/// бэкенд закроет оба пробела, хранилище убирается — связка начнёт приходить
-/// в самом объявлении.
 class FlightLinkStore extends ChangeNotifier {
   FlightLinkStore._();
 
@@ -48,7 +29,6 @@ class FlightLinkStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Связка объявления, если она есть.
   FlightLink? forListing(String listingId) {
     for (final link in _links) {
       if (link.listingId == listingId) return link;
@@ -56,7 +36,6 @@ class FlightLinkStore extends ChangeNotifier {
     return null;
   }
 
-  /// Объявления, привязанные к этому рейсу.
   List<FlightLink> forFlight(FlightKey key) => _links
       .where((link) => link.key == key)
       .toList(growable: false);
@@ -101,16 +80,13 @@ class FlightLinkStore extends ChangeNotifier {
   }
 }
 
-/// Одна связка. Хранится ровно то, чего нет в ответе сервера.
 class FlightLink {
-  /// ULID объявления — такой, каким его отдаёт приложению ресурс.
   final String listingId;
 
   final String number;
   final String flightDate;
   final String? departureCode;
 
-  /// Чтобы показать строку, пока объявление не загружено.
   final String? title;
 
   final DateTime linkedAt;

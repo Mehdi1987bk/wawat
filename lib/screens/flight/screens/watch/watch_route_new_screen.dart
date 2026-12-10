@@ -20,17 +20,6 @@ import 'watch_center_screen.dart';
 import 'watch_new_screen.dart';
 import 'watch_signin_screen.dart';
 
-/// `watch/new-route` — взять рейс под слежение, не зная номера.
-///
-/// Города и дата → `GET /routes/{from}/{to}/{date}` → человек выбирает рейс →
-/// `POST /flights/{number}/{date}/watch` с кодом вылета выбранного рейса.
-///
-/// `events` здесь не передаётся: на этом экране тумблеров нет, а без ключа
-/// сервер включает семь событий по умолчанию. Терминал и баггажную лен­ту
-/// можно добавить потом на карточке подписки.
-///
-/// С [openCard] это режим «Маршрут» из поиска (§9.3): тот же выбор, но касание
-/// по рейсу открывает его карточку, а подписки не создаёт.
 class WatchRouteNewScreen extends StatefulWidget {
   const WatchRouteNewScreen({super.key, this.openCard = false});
 
@@ -265,7 +254,6 @@ class _WatchRouteNewScreenState extends State<WatchRouteNewScreen> {
         icon: PhosphorIconsBold.lightbulb,
       );
 
-  /// Строка режима поиска: готовая строка рейса, по касанию — карточка.
   Widget _cardRow(FlightSummary flight) {
     final visual = fStatusVisual(flight.status);
     final from = flight.departureLocal?.clock;
@@ -337,7 +325,6 @@ class _WatchRouteNewScreenState extends State<WatchRouteNewScreen> {
     );
   }
 
-  /// «2 s 25 dəq» — считается по разнице времён, своего поля у ответа нет.
   String? _duration(FlightSummary flight) {
     final from = flight.departureAt;
     final to = flight.arrivalAt;
@@ -430,8 +417,6 @@ class _WatchRouteNewScreenState extends State<WatchRouteNewScreen> {
     }
     setState(() => _saving = true);
     try {
-      // Рейс — это тройка «номер + дата + код вылета» (§4.1): код берётся у
-      // выбранного рейса, иначе сервер подписал бы на другое плечо дня.
       await _repo.watch(
         FlightKey(
           number: flight.number,

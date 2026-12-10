@@ -1,19 +1,10 @@
 import '../flight_json.dart';
 import 'flight.dart';
 
-/// Подписка на рейс (`GET /me/flight-watches`).
-///
-/// Рейс приходит **внутри** списка — он загружен заранее, и отдельный запрос
-/// на каждый отслеживаемый рейс делать не нужно. Сервер сам обновляет
-/// подписанный рейс (в воздухе каждые 90 секунд, за 2 часа до вылета каждые
-/// 10 минут) и присылает push; опрашивать его в цикле нельзя.
 class FlightWatch {
   final int? id;
   final List<String> events;
 
-  /// Внутренний целочисленный id объявления. Эндпоинты объявлений работают с
-  /// ULID `public_id`, поэтому открыть объявление по этому значению нельзя —
-  /// это известный пробел бэкенда (§15).
   final int? listingId;
 
   final DateTime? mutedUntil;
@@ -47,8 +38,6 @@ class FlightWatch {
       mutedUntil != null && mutedUntil!.isAfter(now.toUtc());
 }
 
-/// `GET /flight-data/health` — этим управляется предупреждающая полоска на
-/// домашнем экране модуля: показывать её только при `degraded: true`.
 class FlightDataHealth {
   final FeedState schedules;
   final FeedState live;
@@ -76,7 +65,6 @@ class FlightDataHealth {
 class FeedState {
   final String? service;
 
-  /// Слово провайдера: OK · Down · Degraded · OKPartial · Unavailable · Unknown.
   final String? status;
 
   const FeedState({this.service, this.status});

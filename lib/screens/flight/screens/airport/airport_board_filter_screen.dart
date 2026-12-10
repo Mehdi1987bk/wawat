@@ -8,16 +8,6 @@ import '../../ui/flight_states.dart';
 import '../../ui/flight_tokens.dart';
 import '../../ui/flight_widgets.dart';
 
-/// Что человек выбрал на экране фильтра.
-///
-/// `hours` — готовое окно «от сейчас»; `from`/`to` — точный диапазон. У
-/// эндпоинта всего три параметра (`direction`, `from`, `to`), и `to`
-/// обязателен вместе с `from` (иначе 422), поэтому диапазон всегда парный.
-///
-/// «Yük uçuşları» и «Ləğv olunanlar» серверным фильтром не являются: они
-/// всегда приходят в ответе и отбираются на телефоне по `is_cargo` и
-/// `status`. Полей «только прямые» и «codeshare» в ответе табло нет —
-/// поэтому таких переключателей тут тоже нет.
 class BoardFilter {
   const BoardFilter({
     this.hours = 2,
@@ -52,7 +42,6 @@ class BoardFilter {
       );
 }
 
-/// `airport/filter` — окно времени и отбор списка.
 class AirportBoardFilterScreen extends StatefulWidget {
   const AirportBoardFilterScreen({
     super.key,
@@ -63,7 +52,6 @@ class AirportBoardFilterScreen extends StatefulWidget {
 
   final BoardFilter filter;
 
-  /// Местное время лимана — окна считаются от него, а не от часов телефона.
   final DateTime localNow;
 
   final String? timeZone;

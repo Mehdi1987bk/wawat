@@ -12,12 +12,6 @@ import '../../ui/flight_status_visual.dart';
 import '../../ui/flight_widgets.dart';
 import 'flight_card_screen.dart';
 
-/// `flight/instances` — выбор плеча, когда номер за день летит дважды.
-///
-/// Ответ `GET /flights/{number}/{date}` — всегда массив (§4.1). Пустой —
-/// спокойный пустой экран, один элемент — сразу карточка (этот экран
-/// подменяет себя, чтобы «назад» не возвращал на лишний шаг), два и больше —
-/// список: без `departure_code` карточка не знает, какое плечо открывать.
 class FlightInstancesScreen extends StatefulWidget {
   const FlightInstancesScreen({
     super.key,
@@ -172,8 +166,6 @@ class _FlightInstancesScreenState extends State<FlightInstancesScreen> {
         ),
       ];
     }
-    // Один рейс уже уходит в карточку — пока кадр не сменился, список не
-    // мигает лишним содержимым.
     if (_flights.length == 1) return const [FListSkeleton(rows: 1)];
     return [
       for (final flight in _flights) _row(flight),

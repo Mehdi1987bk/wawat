@@ -12,16 +12,6 @@ import '../../ui/flight_widgets.dart';
 import '../watch/watch_settings_screen.dart';
 import 'more_about_screen.dart';
 
-/// `more/root` — корневой экран раздела.
-///
-/// Отдельной кнопки «выйти из радара» здесь нет (§9.9): назад ведёт стрелка
-/// в шапке, а в основное приложение человек возвращается нижним меню.
-///
-/// История поиска и выбранные аэропорты живут **только на телефоне**: на
-/// сервере таких списков нет — `/saved-searches` относится к объявлениям, а
-/// `is_featured` у аэропорта это наша редакционная метка, а не выбор
-/// человека. Поэтому их счётчики читаются из локального хранилища, без
-/// запроса.
 class MoreRootScreen extends StatefulWidget {
   const MoreRootScreen({super.key});
 
@@ -30,7 +20,6 @@ class MoreRootScreen extends StatefulWidget {
 }
 
 class _MoreRootScreenState extends State<MoreRootScreen> {
-  /// Версия самого раздела, а не приложения: он выходит отдельно от магазина.
   static const _version = '1.0';
 
   final _repo = FlightRepository.instance;
@@ -52,8 +41,6 @@ class _MoreRootScreenState extends State<MoreRootScreen> {
     int? watches;
     if (signedIn) {
       try {
-        // Один запрос на вход: число подписок — единственное, чего нет на
-        // телефоне. Упал — строка просто останется без счётчика.
         watches = (await _repo.watches()).data?.length;
       } catch (_) {
         watches = null;
@@ -194,7 +181,6 @@ class _MoreRootScreenState extends State<MoreRootScreen> {
     return ft('more_watches_count', '{n} aktiv', {'n': '$count'});
   }
 
-  /// Только на телефоне — так и подписано: сервер этого списка не знает.
   String _historyLine() {
     final onDevice = ft('more_on_device', 'yalnız bu cihazda');
     final count = _store.recents.length;
