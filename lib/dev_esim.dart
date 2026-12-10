@@ -99,7 +99,8 @@ class _DevHome extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           const Text('Сервера нет: ответы выдуманы по §7 гайда. Экраны и '
-              'модели — настоящие. Оплата идёт мимо банка сразу к «готовится».'),
+              'модели — настоящие. Заказ открывает вебвью-оплату '
+              '(example.com); «назад» = отмена, без «готовится».'),
           const SizedBox(height: 14),
           _go('1 · Магазин (главная)', () => EsimNav.open(context)),
           _go('4 · Страна TR (пакеты + посуточно + заказ)',
@@ -463,7 +464,7 @@ Map<String, dynamic> _esimDaily() => {
     };
 
 Map<String, dynamic> _order(String id, String status,
-        {bool ready = false}) =>
+        {bool ready = false, String? checkoutUrl}) =>
     {
       'id': id,
       'kind': 'purchase',
@@ -497,7 +498,7 @@ Map<String, dynamic> _order(String id, String status,
       'payment': {
         'method': 'card',
         'status': ready ? 'paid' : 'awaiting_provider',
-        'checkout_url': null,
+        'checkout_url': checkoutUrl,
         'mock': true,
       },
       'progress': {
@@ -667,8 +668,12 @@ class _FakeEsimServer implements HttpClientAdapter {
     }
 
     if (s.length == 2 && s[1] == 'orders' && method == 'POST') {
-      // Создаём заказ сразу «processing» — WebView не нужен.
-      return {'data': _order('ord1', 'processing')};
+      // Платный заказ с WebView-оплатой: статус pending_payment + checkout_url.
+      // Так проверяется возврат из вебвью (назад = abandoned, без processing).
+      return {
+        'data': _order('ord1', 'pending_payment',
+            checkoutUrl: 'https://example.com/pay'),
+      };
     }
 
     if (s.length == 3 && s[1] == 'orders' && method == 'GET') {

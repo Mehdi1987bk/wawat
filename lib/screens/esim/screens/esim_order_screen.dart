@@ -631,7 +631,7 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
     final url = order.payment.checkoutUrl;
     // Бесплатный заказ (промокод 100 %) WebView не открывает (§9, п.2).
     if (order.status == 'pending_payment' && url != null && url.isNotEmpty) {
-      await Navigator.of(context).push<CardCheckoutResult>(
+      final payResult = await Navigator.of(context).push<CardCheckoutResult>(
         MaterialPageRoute(
           builder: (_) => CardCheckoutScreen(
             checkoutUrl: url,
@@ -639,6 +639,18 @@ class _EsimOrderScreenState extends State<EsimOrderScreen> {
           ),
         ),
       );
+      if (!mounted) return;
+      // Закрыл окно оплаты, не заплатив (назад/крестик → abandoned) —
+      // просто остаёмся на заказе, без экрана «готовится».
+      if (payResult == null || payResult == CardCheckoutResult.abandoned) {
+        return;
+      }
+      // Оплата отклонена — показываем ошибку оплаты, без «готовится».
+      if (payResult == CardCheckoutResult.failed) {
+        _showPaymentFailed(order.id);
+        return;
+      }
+      // success / pending — оплата отправлена, идём на экран «готовится».
     }
     if (!mounted) return;
     // Решение об успехе — только по GET /esim/orders/{id} на экране 9.

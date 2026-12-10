@@ -284,7 +284,7 @@ class _EsimTopupScreenState extends State<EsimTopupScreen> {
   Future<void> _runPayment(EsimOrder order) async {
     final url = order.payment.checkoutUrl;
     if (order.status == 'pending_payment' && url != null && url.isNotEmpty) {
-      await Navigator.of(context).push<CardCheckoutResult>(
+      final payResult = await Navigator.of(context).push<CardCheckoutResult>(
         MaterialPageRoute(
           builder: (_) => CardCheckoutScreen(
             checkoutUrl: url,
@@ -292,6 +292,22 @@ class _EsimTopupScreenState extends State<EsimTopupScreen> {
           ),
         ),
       );
+      if (!mounted) return;
+      // Закрыл окно оплаты, не заплатив (назад/крестик → abandoned) —
+      // просто остаёмся на экране пополнения, без опроса/«готовится».
+      if (payResult == null || payResult == CardCheckoutResult.abandoned) {
+        return;
+      }
+      // Оплата отклонена — тост об ошибке, без опроса.
+      if (payResult == CardCheckoutResult.failed) {
+        _toastError(EsimApiError(
+          status: null,
+          code: null,
+          message: et('esim.payment_failed.title', 'Ödəniş alınmadı'),
+        ));
+        return;
+      }
+      // success / pending — оплата отправлена, опрашиваем заказ.
     }
     if (!mounted) return;
     await _pollTopup(order.id);
